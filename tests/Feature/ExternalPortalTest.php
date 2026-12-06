@@ -5,11 +5,15 @@ namespace Tests\Feature;
 use App\Models\DeviceAccessGrant;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
+use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\UniFiService;
+use App\Services\WifiAccessService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FakePortalUniFiService;
 use Tests\TestCase;
@@ -325,6 +329,27 @@ class ExternalPortalTest extends TestCase
         $this->assertEquals($redemption->access_expires_at, DeviceAccessGrant::query()->where('mac_address', 'aa:bb:cc:dd:ee:01')->sole()->access_expires_at);
     }
 
+    public function test_partial_shared_device_authorization_is_reported_to_the_teen(): void
+    {
+        $service = $this->fakeUniFiService();
+        $service->failAuthorizationMac = 'aa:bb:cc:dd:ee:14';
+        $this->app->instance(UniFiService::class, $service);
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => 'aa:bb:cc:dd:ee:14', 'status' => 'active']);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25, 'duration_minutes' => 60]);
+
+        $this->actingAs($teen)->post('/portal/redeem', [
+            'reward_id' => $reward->id,
+            'request_key' => (string) Str::uuid(),
+        ])->assertRedirect(route('portal.show'))->assertSessionHas('status', __('portal.partial_access_granted'));
+
+        $this->assertSame(75, $teen->fresh()->points_balance);
+        $this->assertDatabaseHas('device_access_grants', ['mac_address' => self::MAC, 'status' => 'synced']);
+        $this->assertDatabaseHas('device_access_grants', ['mac_address' => 'aa:bb:cc:dd:ee:14', 'status' => 'failed']);
+    }
+
     public function test_approved_device_can_reuse_active_teen_session_without_another_charge(): void
     {
         $service = $this->fakeUniFiService();
@@ -437,6 +462,84 @@ class ExternalPortalTest extends TestCase
         $this->assertSame(50, $teen->fresh()->points_balance);
         $this->assertDatabaseHas('reward_redemptions', ['user_id' => $teen->id, 'status' => 'failed', 'unifi_sync_status' => 'failed']);
         $this->assertDatabaseHas('unifi_sync_logs', ['status' => 'failure']);
+    }
+
+    public function test_banned_teen_sees_portal_error_instead_of_server_error(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        TeenBan::query()->create([
+            'user_id' => $teen->id,
+            'created_by' => User::factory()->create(['role' => 'parent'])->id,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => now()->addHour(),
+        ]);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25]);
+
+        $this->actingAs($teen)->post('/portal/device/confirm')->assertRedirect(route('portal.show'))->assertSessionHasErrors('device');
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()])
+            ->assertRedirect(route('portal.show'))
+            ->assertSessionHasErrors('reward');
+
+        $this->assertSame(100, $teen->fresh()->points_balance);
+        $this->assertDatabaseCount('reward_redemptions', 0);
+    }
+
+    public function test_ban_added_after_initial_check_is_caught_inside_the_redemption_transaction(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        $parent = User::factory()->create(['role' => 'parent']);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25]);
+        $banInserted = false;
+        DB::listen(function (QueryExecuted $query) use (&$banInserted, $teen, $parent): void {
+            $sql = strtolower($query->sql);
+            $queryBindings = array_map('strval', $query->bindings);
+            if ($banInserted || ! str_starts_with(trim($sql), 'select') || ! str_contains($sql, 'users') || ! in_array((string) $teen->id, $queryBindings, true)) {
+                return;
+            }
+
+            $banInserted = true;
+            TeenBan::query()->create([
+                'user_id' => $teen->id,
+                'created_by' => $parent->id,
+                'starts_at' => now()->subMinute(),
+                'ends_at' => now()->addHour(),
+            ]);
+        });
+
+        $this->actingAs($teen)->post('/portal/redeem', [
+            'reward_id' => $reward->id,
+            'request_key' => (string) Str::uuid(),
+        ])->assertRedirect(route('portal.show'))->assertSessionHasErrors('reward');
+
+        $this->assertTrue($banInserted);
+        $this->assertSame(100, $teen->fresh()->points_balance);
+        $this->assertDatabaseCount('reward_redemptions', 0);
+    }
+
+    public function test_portal_shows_failure_when_active_session_reauthorization_returns_false(): void
+    {
+        $unifiService = $this->fakeUniFiService();
+        $unifiService->failAuthorization = true;
+        $this->app->instance(UniFiService::class, $unifiService);
+        $this->app->instance(WifiAccessService::class, new WifiAccessService($unifiService));
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen']);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        RewardRedemption::query()->create([
+            'user_id' => $teen->id,
+            'reward_id' => Reward::factory()->create(['type' => 'wifi'])->id,
+            'status' => 'fulfilled',
+            'unifi_sync_status' => 'synced',
+            'redeemed_at' => now()->subMinute(),
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $this->actingAs($teen)->get('/portal')
+            ->assertOk()
+            ->assertSee(__('portal.authorization_failed'));
     }
 
     private function enterPortal(?string $returnUrl = null): void

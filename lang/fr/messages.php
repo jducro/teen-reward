@@ -42,6 +42,19 @@ return [
         'points_updated' => 'Points ado mis à jour.',
         'deleted' => 'Compte ado supprimé.',
     ],
+    'device' => [
+        'approved' => 'Appareil approuvé.',
+        'approved_wifi_access_failed' => 'Appareil approuvé, mais UniFi n’a pas pu rétablir son accès Wi-Fi actif.',
+    ],
+    'teen_ban' => [
+        'active' => 'Cette action est indisponible pendant le bannissement.',
+        'active_until' => 'Cette action est indisponible jusqu’au :ends_at.',
+        'saved' => 'Bannissement enregistré.',
+        'cancelled' => 'Bannissement planifié annulé.',
+        'cannot_cancel' => 'Ce bannissement est déjà terminé ou levé.',
+        'start_in_future' => 'Le début du bannissement doit se situer dans le futur.',
+        'end_after_start' => 'La fin du bannissement doit être postérieure à son début.',
+    ],
     'completion' => [
         'approved_points_added' => 'Tâche approuvée et points ajoutés.',
     ],

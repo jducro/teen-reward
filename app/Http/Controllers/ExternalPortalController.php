@@ -51,6 +51,14 @@ class ExternalPortalController extends Controller
         if ($user->role !== 'teen') {
             return view('portal.index', ['state' => 'teen_only', 'context' => $context]);
         }
+        $activeBan = $user->activeBan();
+        if ($activeBan !== null) {
+            return view('portal.index', [
+                'state' => 'banned',
+                'context' => $context,
+                'banEndsAt' => $user->temporaryBanEndLabel($activeBan),
+            ]);
+        }
 
         if (! $this->contextIsCurrent($context)) {
             return view('portal.index', ['state' => 'client_pending', 'context' => $context]);
@@ -85,7 +93,18 @@ class ExternalPortalController extends Controller
                 ->where('reward_redemption_id', $activeRedemption->id)
                 ->first();
             if ($activeDeviceGrant?->status !== 'synced') {
-                $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse');
+                if (! $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse')) {
+                    return view('portal.index', [
+                        'state' => 'authorization_failed',
+                        'context' => $context,
+                        'device' => $device,
+                        'rewards' => collect(),
+                        'activeRedemption' => $activeRedemption,
+                        'activeDeviceGrant' => $device->accessGrants()
+                            ->where('reward_redemption_id', $activeRedemption->id)
+                            ->first(),
+                    ]);
+                }
                 $activeDeviceGrant = $device->accessGrants()
                     ->where('reward_redemption_id', $activeRedemption->id)
                     ->first();
@@ -126,6 +145,10 @@ class ExternalPortalController extends Controller
     public function confirmDevice(Request $request, ?string $site = null): RedirectResponse
     {
         abort_unless($request->user()?->role === 'teen', 403);
+
+        if ($request->user()->isTemporarilyBanned()) {
+            return $this->portalRedirect($request, $site)->withErrors(['device' => $request->user()->temporaryBanMessage()]);
+        }
 
         $context = $request->session()->get('external_portal');
         if (! is_array($context) || ! $this->contextMatchesConfiguration($context) || ! $this->contextIsCurrent($context)) {
@@ -168,6 +191,9 @@ class ExternalPortalController extends Controller
         }
 
         $user = $request->user();
+        if ($user->isTemporarilyBanned()) {
+            return $this->portalRedirect($request, $site)->withErrors(['reward' => $user->temporaryBanMessage()]);
+        }
         $device = UserDevice::query()
             ->where('mac_address', $context['mac'])
             ->where('user_id', $user->id)
@@ -190,9 +216,13 @@ class ExternalPortalController extends Controller
 
         try {
             [, , $outcome] = DB::transaction(function () use ($user, $device, $reward, $data): array {
+                $outcome = 'success';
                 $lockedUser = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
                 $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
                 abort_unless($lockedDevice->user_id === $lockedUser->id && $lockedDevice->status === 'active', 403);
+                if ($lockedUser->isTemporarilyBanned()) {
+                    throw new \DomainException($lockedUser->temporaryBanMessage());
+                }
 
                 $duplicate = RewardRedemption::query()->where('portal_request_key', $data['request_key'])->first();
                 if ($duplicate !== null) {
@@ -243,12 +273,14 @@ class ExternalPortalController extends Controller
                     ->orderBy('id')
                     ->get();
                 foreach ($approvedDevices as $approvedDevice) {
-                    $this->wifiAccessService->authorizeDeviceForRedemption($approvedDevice, $redemption, 'shared_reward');
+                    if (! $this->wifiAccessService->authorizeDeviceForRedemption($approvedDevice, $redemption, 'shared_reward')) {
+                        $outcome = 'partial';
+                    }
                 }
 
                 $redemption->update(['status' => 'fulfilled', 'unifi_sync_status' => 'synced']);
 
-                return [$redemption, $expiresAt, 'success'];
+                return [$redemption, $expiresAt, $outcome];
             });
         } catch (\DomainException $exception) {
             return $this->portalRedirect($request, $site)->withErrors(['reward' => $exception->getMessage()]);
@@ -268,7 +300,8 @@ class ExternalPortalController extends Controller
             return $this->portalRedirect($request, $site)->withErrors(['portal' => __('portal.errors.unifi_failed')]);
         }
 
-        $redirect = $this->portalRedirect($request, $site)->with('status', __('portal.access_granted'));
+        $statusMessage = $outcome === 'partial' ? __('portal.partial_access_granted') : __('portal.access_granted');
+        $redirect = $this->portalRedirect($request, $site)->with('status', $statusMessage);
         $returnUrl = $this->validatedPortalReturnUrl($context['return_url'] ?? null);
 
         return $returnUrl === null ? $redirect : $redirect->with('portal_return_url', $returnUrl);

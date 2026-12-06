@@ -75,9 +75,40 @@ export function useTeenState({
         });
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
+    const saveBan = useCallback(async (teenId: number, startsAt: string, endsAt: string) => {
+        return runSpaAction({
+            busyKey: `teen:ban:${teenId}`,
+            setBusyKey,
+            setPanelError,
+            setNotice,
+            action: async () => {
+                const response = (await request(`/api/teens/${teenId}/ban`, { method: 'POST', body: { starts_at: startsAt, ends_at: endsAt } })) as ApiSuccessPayload;
+                setNotice(response.message ?? '');
+                await refresh();
+                return true;
+            },
+        });
+    }, [refresh, setBusyKey, setNotice, setPanelError]);
+
+    const cancelBan = useCallback(async (teenId: number, banId: number) => {
+        await runSpaAction({
+            busyKey: `teen:ban:${teenId}`,
+            setBusyKey,
+            setPanelError,
+            setNotice,
+            action: async () => {
+                const response = (await request(`/api/teens/${teenId}/ban/${banId}`, { method: 'DELETE' })) as ApiSuccessPayload;
+                setNotice(response.message ?? '');
+                await refresh();
+            },
+        });
+    }, [refresh, setBusyKey, setNotice, setPanelError]);
+
     return {
         createTeen,
         updateTeen,
         deleteTeen,
+        saveBan,
+        cancelBan,
     };
 }

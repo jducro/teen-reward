@@ -7,6 +7,7 @@ use App\Models\Chore;
 use App\Models\ChoreClaim;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
+use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ClaimService;
@@ -66,6 +67,7 @@ class AppBootstrapController extends Controller
                 ->where('role', 'teen')
                 ->orderBy('name')
                 ->orderBy('id')
+                ->with(['bans' => fn ($query) => $query->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at')->limit(1)])
                 ->get()
             : User::query()->whereKey([])->get();
 
@@ -83,6 +85,8 @@ class AppBootstrapController extends Controller
                 $availableChoresByTeen[$teen->id] = $this->getAvailableChores($chores, $teen, $claimService);
             }
         }
+
+        $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
 
         return response()->json([
             'csrfToken' => csrf_token(),
@@ -108,6 +112,21 @@ class AppBootstrapController extends Controller
                 'name' => $teen->name,
                 'email' => $teen->email,
                 'pointsBalance' => $teen->points_balance,
+                'ban' => $teen->bans->map(function (TeenBan $ban) use ($userTimezone): array {
+                    $startsAt = $ban->starts_at->copy()->setTimezone($userTimezone);
+                    $endsAt = $ban->ends_at->copy()->setTimezone($userTimezone);
+
+                    return [
+                        'id' => $ban->id,
+                        'startsAt' => $startsAt->format('Y-m-d\\TH:i'),
+                        'endsAt' => $endsAt->format('Y-m-d\\TH:i'),
+                        'startsAtIso' => $startsAt->toIso8601String(),
+                        'endsAtIso' => $endsAt->toIso8601String(),
+                        'timeZone' => $userTimezone,
+                        'active' => $ban->isActive(),
+                        'revokeStatus' => $ban->wifi_revoke_status,
+                    ];
+                })->first(),
             ])->values(),
             'devices' => $devices->map(fn (UserDevice $device) => [
                 'id' => $device->id,

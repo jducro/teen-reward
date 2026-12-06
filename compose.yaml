@@ -40,6 +40,21 @@ services:
             - sail
         depends_on:
             - laravel.test
+    scheduler:
+        image: teen-reward/app
+        restart: unless-stopped
+        env_file:
+            - .env
+        environment:
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        command: php artisan schedule:work
+        networks:
+            - sail
+        depends_on:
+            laravel.test:
+                condition: service_started
     redis:
         image: 'redis:alpine'
         ports:
