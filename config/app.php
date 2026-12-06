@@ -67,6 +67,8 @@ return [
 
     'timezone' => 'UTC',
 
+    'user_timezone' => env('APP_USER_TIMEZONE', 'Europe/Paris'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

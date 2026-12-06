@@ -53,6 +53,10 @@ class RewardController extends Controller
 
         abort_unless($user?->role === 'teen', 403);
 
+        if ($user->isTemporarilyBanned()) {
+            return response()->json(['message' => $user->temporaryBanMessage()], 422);
+        }
+
         if ($reward->type === 'wifi' && config('services.unifi.portal_ssid')) {
             return response()->json([
                 'message' => __('messages.reward.use_portal'),

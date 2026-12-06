@@ -61,6 +61,10 @@ class ClaimController extends Controller
 
         $claim->loadMissing(['chore', 'user']);
 
+        if ($claim->user->isTemporarilyBanned()) {
+            return response()->json(['message' => $claim->user->temporaryBanMessage()], 422);
+        }
+
         $points = $claim->chore->points_value;
         $claim->user->increment('points_balance', $points);
         $claim->update([

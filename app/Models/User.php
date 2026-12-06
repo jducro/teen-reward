@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,6 +22,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property int $points_balance
  * @property string|null $password
  * @property string|null $remember_token
+ * @property-read Collection<int, TeenBan> $bans
  *
  * @method static \Illuminate\Database\Eloquent\Builder|User create(array $attributes = [])
  */
@@ -49,5 +51,53 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function redemptions(): HasMany
     {
         return $this->hasMany(RewardRedemption::class);
+    }
+
+    /** @return HasMany<TeenBan, $this> */
+    public function bans(): HasMany
+    {
+        return $this->hasMany(TeenBan::class);
+    }
+
+    public function isTemporarilyBanned(): bool
+    {
+        return $this->activeBan() !== null;
+    }
+
+    public function activeBan(): ?TeenBan
+    {
+        return $this->bans()
+            ->whereNull('cancelled_at')
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now())
+            ->orderBy('ends_at')
+            ->first();
+    }
+
+    public function temporaryBanEndLabel(?TeenBan $ban = null): ?string
+    {
+        $ban ??= $this->activeBan();
+
+        if ($ban === null) {
+            return null;
+        }
+
+        return $this->formatBanEnd($ban);
+    }
+
+    public function temporaryBanMessage(): string
+    {
+        $ban = $this->activeBan();
+
+        return $ban === null
+            ? __('messages.teen_ban.active')
+            : __('messages.teen_ban.active_until', ['ends_at' => $this->formatBanEnd($ban)]);
+    }
+
+    private function formatBanEnd(TeenBan $ban): string
+    {
+        $format = app()->getLocale() === 'fr' ? 'd/m/Y à H:i T' : 'm/d/Y g:i A T';
+
+        return $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format($format);
     }
 }

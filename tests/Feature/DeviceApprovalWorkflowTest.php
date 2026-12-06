@@ -94,7 +94,7 @@ class DeviceApprovalWorkflowTest extends TestCase
             ->putJson("/api/devices/{$device->id}/approve")
             ->assertOk();
 
-        $this->assertEquals('Device approved. It can receive Wi-Fi access when a reward is redeemed.', $response->json('message'));
+        $this->assertEquals(__('messages.device.approved'), $response->json('message'));
         $this->assertNull($service->receivedMac);
         $this->assertDatabaseHas('user_devices', [
             'id' => $device->id,

@@ -193,7 +193,9 @@ class DeviceController extends Controller
                 : null;
 
             return response()->json([
-                'message' => 'Device approved. It can receive Wi-Fi access when a reward is redeemed.',
+                'message' => $accessGranted === false
+                    ? __('messages.device.approved_wifi_access_failed')
+                    : __('messages.device.approved'),
                 'device' => $device->fresh(),
                 'wifi_access_granted' => $accessGranted,
             ]);

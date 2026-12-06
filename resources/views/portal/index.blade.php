@@ -73,6 +73,10 @@
             @csrf
             <button type="submit">{{ __('portal.logout_action') }}</button>
         </form>
+    @elseif ($state === 'banned')
+        <p>{{ __('portal.banned', ['ends_at' => $banEndsAt]) }}</p>
+    @elseif ($state === 'authorization_failed')
+        <p>{{ __('portal.authorization_failed') }}</p>
     @elseif ($state === 'device_not_approved')
         <p>{{ __('portal.device_not_approved', ['mac' => $context['mac']]) }}</p>
     @elseif ($state === 'device_unavailable')

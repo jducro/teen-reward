@@ -157,6 +157,8 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                             onCreateTeen={app.createTeen}
                             onUpdateTeen={app.updateTeen}
                             onDeleteTeen={app.deleteTeen}
+                            onSaveBan={app.saveBan}
+                            onCancelBan={app.cancelBan}
                         />
                     )}
                 </motion.div>
