@@ -24,6 +24,9 @@ body {
 .page {
   padding: 20px;
   padding-bottom: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
 
 /* ── Navbar ── */
@@ -80,6 +83,7 @@ body {
 .dashboard {
   text-align: center;
   padding-top: 30px;
+  flex-grow: 1;
 }
 
 .greeting {
@@ -241,6 +245,7 @@ body {
 .approval-list {
   display: grid;
   gap: 12px;
+  padding-top: 10px;
 }
 
 .approval-card {
