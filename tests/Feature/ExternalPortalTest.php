@@ -495,7 +495,9 @@ class ExternalPortalTest extends TestCase
         $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25]);
         $banInserted = false;
         DB::listen(function (QueryExecuted $query) use (&$banInserted, $teen, $parent): void {
-            if ($banInserted || ! str_contains(strtolower($query->sql), 'for update') || ! str_contains(strtolower($query->sql), 'users')) {
+            $sql = strtolower($query->sql);
+            $queryBindings = array_map('strval', $query->bindings);
+            if ($banInserted || ! str_starts_with(trim($sql), 'select') || ! str_contains($sql, 'users') || ! in_array((string) $teen->id, $queryBindings, true)) {
                 return;
             }
 
