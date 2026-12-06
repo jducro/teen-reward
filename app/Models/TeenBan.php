@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $user_id
- * @property int $created_by
+ * @property int|null $created_by
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  * @property Carbon|null $cancelled_at
@@ -34,6 +35,12 @@ class TeenBan extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return HasMany<TeenBanWifiRevocation, $this> */
+    public function wifiRevocations(): HasMany
+    {
+        return $this->hasMany(TeenBanWifiRevocation::class);
     }
 
     public function isActive(): bool

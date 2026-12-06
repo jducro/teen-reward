@@ -74,9 +74,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->first();
     }
 
-    public function temporaryBanEndLabel(): ?string
+    public function temporaryBanEndLabel(?TeenBan $ban = null): ?string
     {
-        $ban = $this->activeBan();
+        $ban ??= $this->activeBan();
 
         if ($ban === null) {
             return null;

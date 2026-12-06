@@ -56,7 +56,7 @@ class ExternalPortalController extends Controller
             return view('portal.index', [
                 'state' => 'banned',
                 'context' => $context,
-                'banEndsAt' => $user->temporaryBanEndLabel(),
+                'banEndsAt' => $user->temporaryBanEndLabel($activeBan),
             ]);
         }
 

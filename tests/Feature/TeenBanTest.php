@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Chore;
-use App\Models\ChoreClaim;
 use App\Models\Reward;
+use App\Models\RewardRedemption;
 use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\UniFiService;
+use App\Services\WifiAccessService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Tests\TestCase;
@@ -84,11 +85,6 @@ class TeenBanTest extends TestCase
 
         $this->actingAs($teen)
             ->postJson("/api/chores/{$chore->id}/claim")
-            ->assertCreated();
-
-        $claimId = ChoreClaim::query()->sole()->id;
-        $this->actingAs($parent)
-            ->postJson("/api/claims/{$claimId}/approve")
             ->assertUnprocessable()
             ->assertJsonPath('message', $expectedMessage);
 
@@ -98,7 +94,7 @@ class TeenBanTest extends TestCase
             ->assertJsonPath('message', $expectedMessage);
 
         $this->assertSame(50, $teen->fresh()->points_balance);
-        $this->assertDatabaseHas('chore_claims', ['id' => $claimId, 'status' => 'pending']);
+        $this->assertDatabaseMissing('chore_claims', ['user_id' => $teen->id]);
         $this->assertDatabaseMissing('reward_redemptions', ['user_id' => $teen->id]);
     }
 
@@ -143,14 +139,145 @@ class TeenBanTest extends TestCase
         ]);
 
         $unifiService = $this->mock(UniFiService::class);
+        $unifiService->shouldReceive('getConnectedClient')->once()->with('aa:bb:cc:dd:ee:ff')->andReturn(['mac' => 'aa:bb:cc:dd:ee:ff']);
         $unifiService->shouldReceive('unauthorizeGuest')->once()->with('aa:bb:cc:dd:ee:ff')->andReturn(true);
-        $this->app->instance(UniFiService::class, $unifiService);
 
         $this->artisan('teens:apply-bans')->assertSuccessful();
 
         $this->assertDatabaseHas('teen_bans', [
             'user_id' => $teen->id,
             'wifi_revoke_status' => 'synced',
+        ]);
+    }
+
+    public function test_active_ban_can_be_lifted_early(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen']);
+        $ban = $this->createActiveBan($teen);
+
+        $this->actingAs($parent)
+            ->deleteJson("/api/teens/{$teen->id}/ban/{$ban->id}")
+            ->assertOk();
+
+        $this->assertNotNull($ban->fresh()->cancelled_at);
+        $this->assertFalse($teen->fresh()->isTemporarilyBanned());
+    }
+
+    public function test_deleting_ban_creator_preserves_ban_history(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen']);
+        $ban = TeenBan::query()->create([
+            'user_id' => $teen->id,
+            'created_by' => $parent->id,
+            'starts_at' => $this->frozenTime->copy()->addHour(),
+            'ends_at' => $this->frozenTime->copy()->addHours(2),
+        ]);
+
+        $parent->delete();
+
+        $this->assertDatabaseHas('teen_bans', ['id' => $ban->id, 'created_by' => null]);
+    }
+
+    public function test_ban_schedule_validates_dates_and_parent_access(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen']);
+        $payload = ['starts_at' => '2026-12-06T14:00', 'ends_at' => '2026-12-06T15:00'];
+
+        $this->actingAs($teen)->postJson("/api/teens/{$teen->id}/ban", $payload)->assertForbidden();
+        $this->actingAs($parent)->postJson("/api/teens/{$teen->id}/ban", [
+            'starts_at' => '2026-12-06T11:00',
+            'ends_at' => '2026-12-06T15:00',
+        ])->assertUnprocessable()->assertJsonValidationErrors('starts_at');
+        $this->actingAs($parent)->postJson("/api/teens/{$teen->id}/ban", [
+            'starts_at' => '2026-12-06T14:00',
+            'ends_at' => '2026-12-06T13:00',
+        ])->assertUnprocessable()->assertJsonValidationErrors('ends_at');
+    }
+
+    public function test_ban_ends_at_the_exact_end_instant(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+        $ban = $this->createActiveBan($teen);
+        $this->travelTo($ban->ends_at);
+
+        $this->assertFalse($teen->fresh()->isTemporarilyBanned());
+    }
+
+    public function test_wifi_access_service_does_not_authorize_a_banned_teen(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+        $device = UserDevice::create(['user_id' => $teen->id, 'mac_address' => 'aa:bb:cc:dd:ee:09', 'status' => 'active']);
+        $this->createActiveBan($teen);
+        $reward = Reward::factory()->create(['type' => 'wifi']);
+        $redemption = RewardRedemption::query()->create([
+            'user_id' => $teen->id,
+            'reward_id' => $reward->id,
+            'status' => 'fulfilled',
+            'unifi_sync_status' => 'synced',
+            'redeemed_at' => now()->subMinute(),
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $this->mock(UniFiService::class)->shouldNotReceive('authorizeDeviceForDuration');
+
+        $this->assertFalse(app(WifiAccessService::class)->authorizeDeviceForRedemption($device, $redemption, 'device_approval'));
+    }
+
+    public function test_wifi_revocation_retries_only_failed_devices_and_stops_after_five_attempts(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+        $ban = $this->createActiveBan($teen);
+        foreach (['aa:bb:cc:dd:ee:01', 'aa:bb:cc:dd:ee:02'] as $mac) {
+            UserDevice::create(['user_id' => $teen->id, 'mac_address' => $mac, 'status' => 'active']);
+        }
+
+        $unifiService = $this->mock(UniFiService::class);
+        $unifiService->shouldReceive('getConnectedClient')->with('aa:bb:cc:dd:ee:01')->once()->andReturn(['mac' => 'aa:bb:cc:dd:ee:01']);
+        $unifiService->shouldReceive('unauthorizeGuest')->with('aa:bb:cc:dd:ee:01')->once()->andReturn(true);
+        $unifiService->shouldReceive('getConnectedClient')->with('aa:bb:cc:dd:ee:02')->times(5)->andReturn(['mac' => 'aa:bb:cc:dd:ee:02']);
+        $unifiService->shouldReceive('unauthorizeGuest')->with('aa:bb:cc:dd:ee:02')->times(5)->andThrow(new \RuntimeException('Controller unavailable'));
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->artisan('teens:apply-bans')->assertSuccessful();
+        }
+
+        $this->assertDatabaseHas('teen_ban_wifi_revocations', [
+            'teen_ban_id' => $ban->id,
+            'mac_address' => 'aa:bb:cc:dd:ee:01',
+            'attempts' => 1,
+            'status' => 'synced',
+        ]);
+        $this->assertDatabaseHas('teen_ban_wifi_revocations', [
+            'teen_ban_id' => $ban->id,
+            'mac_address' => 'aa:bb:cc:dd:ee:02',
+            'attempts' => 5,
+            'status' => 'failed',
+        ]);
+        $this->assertSame('failed', $ban->fresh()->wifi_revoke_status);
+    }
+
+    public function test_scheduler_revokes_unexpired_wifi_vouchers(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+        $this->createActiveBan($teen);
+        $reward = Reward::factory()->create(['type' => 'wifi']);
+        $redemption = RewardRedemption::query()->create([
+            'user_id' => $teen->id,
+            'reward_id' => $reward->id,
+            'status' => 'fulfilled',
+            'voucher_code' => 'WIFI-VOUCHER',
+            'voucher_expires_at' => now()->addHour(),
+        ]);
+        $this->mock(UniFiService::class)->shouldReceive('revokeVoucher')->once()->with('WIFI-VOUCHER')->andReturn(true);
+
+        $this->artisan('teens:apply-bans')->assertSuccessful();
+
+        $this->assertDatabaseHas('teen_ban_wifi_revocations', [
+            'mac_address' => 'voucher:'.$redemption->id,
+            'status' => 'synced',
+            'attempts' => 1,
         ]);
     }
 

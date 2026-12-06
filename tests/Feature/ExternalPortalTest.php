@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DeviceAccessGrant;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
+use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\UniFiService;
@@ -437,6 +438,28 @@ class ExternalPortalTest extends TestCase
         $this->assertSame(50, $teen->fresh()->points_balance);
         $this->assertDatabaseHas('reward_redemptions', ['user_id' => $teen->id, 'status' => 'failed', 'unifi_sync_status' => 'failed']);
         $this->assertDatabaseHas('unifi_sync_logs', ['status' => 'failure']);
+    }
+
+    public function test_banned_teen_sees_portal_error_instead_of_server_error(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        TeenBan::query()->create([
+            'user_id' => $teen->id,
+            'created_by' => User::factory()->create(['role' => 'parent'])->id,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => now()->addHour(),
+        ]);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25]);
+
+        $this->actingAs($teen)->post('/portal/device/confirm')->assertRedirect(route('portal.show'))->assertSessionHasErrors('device');
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()])
+            ->assertRedirect(route('portal.show'))
+            ->assertSessionHasErrors('reward');
+
+        $this->assertSame(100, $teen->fresh()->points_balance);
+        $this->assertDatabaseCount('reward_redemptions', 0);
     }
 
     private function enterPortal(?string $returnUrl = null): void

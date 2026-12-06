@@ -29,7 +29,14 @@ class TeenController extends Controller
         $startsAt = Carbon::parse($data['starts_at'], $userTimezone)->utc();
         $endsAt = Carbon::parse($data['ends_at'], $userTimezone)->utc();
 
-        if ($startsAt->lte(now())) {
+        $ban = $teen->bans()
+            ->whereNull('cancelled_at')
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now())
+            ->latest('starts_at')
+            ->first();
+        $ban ??= $teen->bans()->whereNull('cancelled_at')->where('starts_at', '>', now())->latest('starts_at')->first();
+        if ($ban === null && $startsAt->lte(now())) {
             throw ValidationException::withMessages([
                 'starts_at' => __('messages.teen_ban.start_in_future'),
             ]);
@@ -41,7 +48,6 @@ class TeenController extends Controller
             ]);
         }
 
-        $ban = $teen->bans()->whereNull('cancelled_at')->where('starts_at', '>', now())->latest('starts_at')->first();
         $ban ??= new TeenBan(['user_id' => $teen->id, 'created_by' => $request->user()->id]);
         $ban->fill(['starts_at' => $startsAt, 'ends_at' => $endsAt]);
         $ban->save();
@@ -53,7 +59,7 @@ class TeenController extends Controller
     {
         abort_unless($request->user()?->role === 'parent', 403);
         abort_unless($teen->role === 'teen' && $ban->user_id === $teen->id, 404);
-        abort_if($ban->starts_at->lte(now()) || $ban->cancelled_at !== null, 422, __('messages.teen_ban.cannot_cancel'));
+        abort_if($ban->cancelled_at !== null || $ban->ends_at->lte(now()), 422, __('messages.teen_ban.cannot_cancel'));
 
         $ban->update(['cancelled_at' => now()]);
 

@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('teen_bans', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
             $table->dateTime('cancelled_at')->nullable();

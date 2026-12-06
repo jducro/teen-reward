@@ -67,6 +67,7 @@ class AppBootstrapController extends Controller
                 ->where('role', 'teen')
                 ->orderBy('name')
                 ->orderBy('id')
+                ->with(['bans' => fn ($query) => $query->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at')->limit(1)])
                 ->get()
             : User::query()->whereKey([])->get();
 
@@ -109,10 +110,12 @@ class AppBootstrapController extends Controller
                 'name' => $teen->name,
                 'email' => $teen->email,
                 'pointsBalance' => $teen->points_balance,
-                'ban' => $teen->bans()->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at')->get()->map(fn (TeenBan $ban): array => [
+                'ban' => $teen->bans->map(fn (TeenBan $ban): array => [
                     'id' => $ban->id,
                     'startsAt' => $ban->starts_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
                     'endsAt' => $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
+                    'startsAtIso' => $ban->starts_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->toIso8601String(),
+                    'endsAtIso' => $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->toIso8601String(),
                     'active' => $ban->isActive(),
                     'revokeStatus' => $ban->wifi_revoke_status,
                 ])->first(),

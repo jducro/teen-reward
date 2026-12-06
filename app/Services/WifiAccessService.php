@@ -33,14 +33,14 @@ class WifiAccessService
      */
     public function authorizeDeviceForRedemption(UserDevice $device, RewardRedemption $redemption, string $source): bool
     {
-        if ($device->user?->isTemporarilyBanned()) {
-            return false;
-        }
-
         return DB::transaction(function () use ($device, $redemption, $source): bool {
             $user = User::query()->lockForUpdate()->findOrFail($redemption->user_id);
             $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
             $lockedRedemption = RewardRedemption::query()->lockForUpdate()->findOrFail($redemption->id);
+
+            if ($user->isTemporarilyBanned()) {
+                return false;
+            }
 
             if ($lockedDevice->user_id !== $user->id || ! $lockedDevice->isActive() || $lockedRedemption->user_id !== $user->id) {
                 return false;
