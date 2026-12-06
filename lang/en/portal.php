@@ -25,6 +25,8 @@ return [
     'points' => 'points',
     'access_active_until' => 'Wi-Fi access is active until',
     'access_granted' => 'Reward activated. You now have Wi-Fi access.',
+    'partial_access_granted' => 'Reward activated, but at least one device could not receive Wi-Fi access.',
+    'authorization_failed' => 'UniFi could not restore your Wi-Fi access. Please try again later.',
     'redirecting_to_internet' => 'You will be redirected to the requested page. If this screen stays open, tap the button below.',
     'continue_to_internet' => 'Continue to the requested page',
     'choose_reward_prompt' => 'You do not have active Wi-Fi access yet. Choose a reward below to get connected.',

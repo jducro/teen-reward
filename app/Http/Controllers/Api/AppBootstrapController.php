@@ -86,6 +86,8 @@ class AppBootstrapController extends Controller
             }
         }
 
+        $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
+
         return response()->json([
             'csrfToken' => csrf_token(),
             'user' => [
@@ -110,15 +112,21 @@ class AppBootstrapController extends Controller
                 'name' => $teen->name,
                 'email' => $teen->email,
                 'pointsBalance' => $teen->points_balance,
-                'ban' => $teen->bans->map(fn (TeenBan $ban): array => [
-                    'id' => $ban->id,
-                    'startsAt' => $ban->starts_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
-                    'endsAt' => $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
-                    'startsAtIso' => $ban->starts_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->toIso8601String(),
-                    'endsAtIso' => $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->toIso8601String(),
-                    'active' => $ban->isActive(),
-                    'revokeStatus' => $ban->wifi_revoke_status,
-                ])->first(),
+                'ban' => $teen->bans->map(function (TeenBan $ban) use ($userTimezone): array {
+                    $startsAt = $ban->starts_at->copy()->setTimezone($userTimezone);
+                    $endsAt = $ban->ends_at->copy()->setTimezone($userTimezone);
+
+                    return [
+                        'id' => $ban->id,
+                        'startsAt' => $startsAt->format('Y-m-d\\TH:i'),
+                        'endsAt' => $endsAt->format('Y-m-d\\TH:i'),
+                        'startsAtIso' => $startsAt->toIso8601String(),
+                        'endsAtIso' => $endsAt->toIso8601String(),
+                        'timeZone' => $userTimezone,
+                        'active' => $ban->isActive(),
+                        'revokeStatus' => $ban->wifi_revoke_status,
+                    ];
+                })->first(),
             ])->values(),
             'devices' => $devices->map(fn (UserDevice $device) => [
                 'id' => $device->id,

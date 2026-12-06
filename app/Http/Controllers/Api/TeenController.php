@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
@@ -36,7 +37,7 @@ class TeenController extends Controller
             ->latest('starts_at')
             ->first();
         $ban ??= $teen->bans()->whereNull('cancelled_at')->where('starts_at', '>', now())->latest('starts_at')->first();
-        if ($ban === null && $startsAt->lte(now())) {
+        if (($ban === null || ! $ban->isActive()) && $startsAt->lte(now())) {
             throw ValidationException::withMessages([
                 'starts_at' => __('messages.teen_ban.start_in_future'),
             ]);
@@ -50,7 +51,17 @@ class TeenController extends Controller
 
         $ban ??= new TeenBan(['user_id' => $teen->id, 'created_by' => $request->user()->id]);
         $ban->fill(['starts_at' => $startsAt, 'ends_at' => $endsAt]);
-        $ban->save();
+        DB::transaction(function () use ($ban): void {
+            if ($ban->exists && $ban->isDirty(['starts_at', 'ends_at'])) {
+                $ban->wifiRevocations()->delete();
+                $ban->fill([
+                    'wifi_revoke_attempted_at' => null,
+                    'wifi_revoke_status' => null,
+                    'wifi_revoke_error' => null,
+                ]);
+            }
+            $ban->save();
+        });
 
         return response()->json(['message' => __('messages.teen_ban.saved')]);
     }

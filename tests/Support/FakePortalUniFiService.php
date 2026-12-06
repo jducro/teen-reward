@@ -11,6 +11,8 @@ class FakePortalUniFiService extends UniFiService
 
     public bool $failAuthorization = false;
 
+    public ?string $failAuthorizationMac = null;
+
     public bool $clientAvailable = true;
 
     /**
@@ -28,7 +30,7 @@ class FakePortalUniFiService extends UniFiService
     public function authorizeDeviceForDuration(string $deviceMac, int $minutes, ?int $bandwidth = null): bool
     {
         $this->authorizations[] = [$deviceMac, $minutes, $bandwidth];
-        if ($this->failAuthorization) {
+        if ($this->failAuthorization || $this->failAuthorizationMac === $deviceMac) {
             throw new \RuntimeException('controller unavailable');
         }
 

@@ -22,13 +22,6 @@ class ApplyTeenBans extends Command
             ->whereNull('cancelled_at')
             ->where('starts_at', '<=', now())
             ->where('ends_at', '>', now())
-            ->where(function ($query): void {
-                $query->whereNull('wifi_revoke_status')->orWhere('wifi_revoke_status', '!=', 'synced');
-            })
-            ->where(function ($query): void {
-                $query->whereDoesntHave('wifiRevocations')
-                    ->orWhereHas('wifiRevocations', fn ($revocations) => $revocations->where('status', '!=', 'synced')->where('attempts', '<', 5));
-            })
             ->chunkById(100, function ($bans) use ($unifiService): void {
                 foreach ($bans as $ban) {
                     $devices = UserDevice::query()->where('user_id', $ban->user_id)->where('status', 'active')->get();
@@ -43,13 +36,9 @@ class ApplyTeenBans extends Command
 
                         $revocation->increment('attempts');
                         try {
-                            if ($unifiService->getConnectedClient($device->mac_address) === null) {
-                                $revocation->update(['status' => 'synced', 'error_message' => null]);
-
-                                continue;
+                            if (! $unifiService->unauthorizeGuest($device->mac_address)) {
+                                throw new \RuntimeException('UniFi did not confirm guest access revocation.');
                             }
-
-                            $unifiService->unauthorizeGuest($device->mac_address);
                             $revocation->update(['status' => 'synced', 'error_message' => null]);
                         } catch (\Throwable $exception) {
                             $revocation->update([
@@ -76,7 +65,9 @@ class ApplyTeenBans extends Command
 
                         $revocation->increment('attempts');
                         try {
-                            $unifiService->revokeVoucher($redemption->voucher_code);
+                            if (! $unifiService->revokeVoucher($redemption->voucher_code)) {
+                                throw new \RuntimeException('UniFi did not confirm voucher revocation.');
+                            }
                             $revocation->update(['status' => 'synced', 'error_message' => null]);
                         } catch (\Throwable $exception) {
                             $revocation->update([
@@ -90,16 +81,17 @@ class ApplyTeenBans extends Command
                         ->where('teen_ban_id', $ban->id)
                         ->where('status', 'failed')
                         ->exists();
-                    $failedMacs = TeenBanWifiRevocation::query()
+                    $failureDetails = TeenBanWifiRevocation::query()
                         ->where('teen_ban_id', $ban->id)
                         ->where('status', 'failed')
-                        ->pluck('mac_address')
+                        ->get(['mac_address', 'error_message'])
+                        ->map(fn (TeenBanWifiRevocation $revocation): string => $revocation->mac_address.': '.($revocation->error_message ?? 'Revocation failed'))
                         ->all();
 
                     $ban->update([
                         'wifi_revoke_attempted_at' => now(),
                         'wifi_revoke_status' => $hasFailedRevocations ? 'failed' : 'synced',
-                        'wifi_revoke_error' => $failedMacs === [] ? null : implode(', ', $failedMacs),
+                        'wifi_revoke_error' => $failureDetails === [] ? null : implode("\n", $failureDetails),
                     ]);
                 }
             });

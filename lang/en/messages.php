@@ -42,12 +42,16 @@ return [
         'points_updated' => 'Teen points updated.',
         'deleted' => 'Teen account deleted.',
     ],
+    'device' => [
+        'approved' => 'Device approved.',
+        'approved_wifi_access_failed' => 'Device approved, but UniFi could not restore its active Wi-Fi access.',
+    ],
     'teen_ban' => [
         'active' => 'This action is unavailable during the ban.',
         'active_until' => 'This action is unavailable until :ends_at.',
         'saved' => 'Ban saved.',
         'cancelled' => 'Scheduled ban cancelled.',
-        'cannot_cancel' => 'Only a ban that has not started can be cancelled.',
+        'cannot_cancel' => 'This ban has already ended or been lifted.',
         'start_in_future' => 'The ban must start in the future.',
         'end_after_start' => 'The ban must end after it starts.',
     ],

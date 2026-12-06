@@ -106,11 +106,11 @@ export default function Teens({
     });
   }
 
-  function formatBanDate(value: string) {
+  function formatBanDate(value: string, timeZone: string) {
     return new Intl.DateTimeFormat(intl.locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: 'Europe/Paris',
+      timeZone,
     }).format(new Date(value));
   }
 
@@ -264,18 +264,18 @@ export default function Teens({
                   <p className="teen-points-label">{intl.formatMessage({ id: 'teens.card.points', defaultMessage: '{points} points' }, { points: teen.pointsBalance })}</p>
                   {teen.ban ? (
                     <>
-                      <p>{intl.formatMessage({ id: teen.ban.active ? 'teens.ban.active' : 'teens.ban.scheduled', defaultMessage: teen.ban.active ? 'Ban in effect' : 'Ban scheduled' })}: {formatBanDate(teen.ban.startsAtIso)} – {formatBanDate(teen.ban.endsAtIso)}</p>
+                      <p>{intl.formatMessage({ id: teen.ban.active ? 'teens.ban.active' : 'teens.ban.scheduled', defaultMessage: teen.ban.active ? 'Ban in effect' : 'Ban scheduled' })}: {formatBanDate(teen.ban.startsAtIso, teen.ban.timeZone)} – {formatBanDate(teen.ban.endsAtIso, teen.ban.timeZone)}</p>
                       {teen.ban.revokeStatus === 'failed' ? <p role="status" className="role-tip">{intl.formatMessage({ id: 'teens.ban.wifiRevokeFailed', defaultMessage: 'Wi-Fi access could not be revoked.' })}</p> : null}
                     </>
                   ) : null}
-                    <div className="form-field">
+                  <div className="form-field">
                       <label htmlFor={`teen-ban-start-${teen.id}`}>{intl.formatMessage({ id: 'teens.ban.start', defaultMessage: 'Ban starts' })}</label>
                       <input id={`teen-ban-start-${teen.id}`} className="crud-input" type="datetime-local" value={banDrafts[teen.id]?.startsAt ?? teen.ban?.startsAt ?? ''} onChange={(event) => setBanDrafts((drafts) => ({ ...drafts, [teen.id]: { startsAt: event.target.value, endsAt: drafts[teen.id]?.endsAt ?? teen.ban?.endsAt ?? '' } }))} />
                       <label htmlFor={`teen-ban-end-${teen.id}`}>{intl.formatMessage({ id: 'teens.ban.end', defaultMessage: 'Ban ends' })}</label>
                       <input id={`teen-ban-end-${teen.id}`} className="crud-input" type="datetime-local" value={banDrafts[teen.id]?.endsAt ?? teen.ban?.endsAt ?? ''} onChange={(event) => setBanDrafts((drafts) => ({ ...drafts, [teen.id]: { startsAt: drafts[teen.id]?.startsAt ?? teen.ban?.startsAt ?? '', endsAt: event.target.value } }))} />
                       <button type="button" className="teen-save-btn" disabled={busyKey === `teen:ban:${teen.id}`} onClick={() => void saveTeenBan(teen.id)}>{intl.formatMessage({ id: teen.ban ? 'teens.ban.update' : 'teens.ban.schedule', defaultMessage: teen.ban ? 'Update ban' : 'Schedule ban' })}</button>
                       {teen.ban ? <button type="button" className="crud-delete-btn" disabled={busyKey === `teen:ban:${teen.id}`} onClick={() => void cancelTeenBan(teen.id, teen.ban!.id)}>{intl.formatMessage({ id: 'teens.ban.cancel', defaultMessage: 'Cancel ban' })}</button> : null}
-                    </div>
+                  </div>
                 </div>
 
                 <div className="teen-actions">
