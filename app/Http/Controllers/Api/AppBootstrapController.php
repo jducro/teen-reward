@@ -111,8 +111,8 @@ class AppBootstrapController extends Controller
                 'pointsBalance' => $teen->points_balance,
                 'ban' => $teen->bans()->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at')->get()->map(fn (TeenBan $ban): array => [
                     'id' => $ban->id,
-                    'startsAt' => $ban->starts_at->format('Y-m-d\\TH:i'),
-                    'endsAt' => $ban->ends_at->format('Y-m-d\\TH:i'),
+                    'startsAt' => $ban->starts_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
+                    'endsAt' => $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format('Y-m-d\\TH:i'),
                     'active' => $ban->isActive(),
                     'revokeStatus' => $ban->wifi_revoke_status,
                 ])->first(),

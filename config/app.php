@@ -65,7 +65,9 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'Europe/Paris'),
+    'timezone' => 'UTC',
+
+    'user_timezone' => env('APP_USER_TIMEZONE', 'Europe/Paris'),
 
     /*
     |--------------------------------------------------------------------------

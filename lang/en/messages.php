@@ -48,6 +48,8 @@ return [
         'saved' => 'Ban saved.',
         'cancelled' => 'Scheduled ban cancelled.',
         'cannot_cancel' => 'Only a ban that has not started can be cancelled.',
+        'start_in_future' => 'The ban must start in the future.',
+        'end_after_start' => 'The ban must end after it starts.',
     ],
     'completion' => [
         'approved_points_added' => 'Chore approved and points added.',

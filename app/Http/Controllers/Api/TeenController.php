@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TeenBan;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 
 class TeenController extends Controller
 {
@@ -19,13 +21,29 @@ class TeenController extends Controller
         abort_unless($teen->role === 'teen', 404);
 
         $data = $request->validate([
-            'starts_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:now'],
-            'ends_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:starts_at'],
+            'starts_at' => ['required', 'date_format:Y-m-d\\TH:i'],
+            'ends_at' => ['required', 'date_format:Y-m-d\\TH:i'],
         ]);
+
+        $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
+        $startsAt = Carbon::parse($data['starts_at'], $userTimezone)->utc();
+        $endsAt = Carbon::parse($data['ends_at'], $userTimezone)->utc();
+
+        if ($startsAt->lte(now())) {
+            throw ValidationException::withMessages([
+                'starts_at' => __('messages.teen_ban.start_in_future'),
+            ]);
+        }
+
+        if ($endsAt->lte($startsAt)) {
+            throw ValidationException::withMessages([
+                'ends_at' => __('messages.teen_ban.end_after_start'),
+            ]);
+        }
 
         $ban = $teen->bans()->whereNull('cancelled_at')->where('starts_at', '>', now())->latest('starts_at')->first();
         $ban ??= new TeenBan(['user_id' => $teen->id, 'created_by' => $request->user()->id]);
-        $ban->fill(['starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at']]);
+        $ban->fill(['starts_at' => $startsAt, 'ends_at' => $endsAt]);
         $ban->save();
 
         return response()->json(['message' => __('messages.teen_ban.saved')]);

@@ -21,7 +21,7 @@ class TeenBanTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(PreventRequestForgery::class);
-        $this->frozenTime = Carbon::parse('2026-12-06 12:00:00', 'Europe/Paris');
+        $this->frozenTime = Carbon::parse('2026-12-06 11:00:00', 'UTC');
         $this->travelTo($this->frozenTime);
         config(['services.unifi.portal_ssid' => null]);
     }
@@ -40,8 +40,8 @@ class TeenBanTest extends TestCase
             ->assertJsonPath('message', __('messages.teen_ban.saved'));
 
         $ban = TeenBan::query()->sole();
-        $this->assertSame('2026-12-06 14:00:00', $ban->starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-12-06 15:00:00', $ban->ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-06 13:00:00', $ban->starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-06 14:00:00', $ban->ends_at->format('Y-m-d H:i:s'));
 
         $this->actingAs($parent)
             ->postJson("/api/teens/{$teen->id}/ban", [
@@ -53,9 +53,15 @@ class TeenBanTest extends TestCase
         $this->assertDatabaseCount('teen_bans', 1);
         $this->assertDatabaseHas('teen_bans', [
             'id' => $ban->id,
-            'starts_at' => '2026-12-06 14:30:00',
-            'ends_at' => '2026-12-06 15:30:00',
+            'starts_at' => '2026-12-06 13:30:00',
+            'ends_at' => '2026-12-06 14:30:00',
         ]);
+
+        $this->actingAs($parent)
+            ->getJson('/api/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('teens.0.ban.startsAt', '2026-12-06T14:30')
+            ->assertJsonPath('teens.0.ban.endsAt', '2026-12-06T15:30');
 
         $this->actingAs($parent)
             ->deleteJson("/api/teens/{$teen->id}/ban/{$ban->id}")
@@ -73,7 +79,7 @@ class TeenBanTest extends TestCase
         $chore = Chore::factory()->create(['created_by' => $parent->id, 'recurrence_type' => 'none']);
         $reward = Reward::factory()->physical()->create(['points_cost' => 20]);
         $expectedMessage = __('messages.teen_ban.active_until', [
-            'ends_at' => $ban->ends_at->format('d/m/Y à H:i T'),
+            'ends_at' => $ban->ends_at->copy()->setTimezone('Europe/Paris')->format('d/m/Y à H:i T'),
         ]);
 
         $this->actingAs($teen)
@@ -109,7 +115,7 @@ class TeenBanTest extends TestCase
             ->get('/portal')
             ->assertOk()
             ->assertSee(__('portal.banned', [
-                'ends_at' => $ban->ends_at->format('d/m/Y à H:i T'),
+                'ends_at' => $ban->ends_at->copy()->setTimezone('Europe/Paris')->format('d/m/Y à H:i T'),
             ]));
     }
 

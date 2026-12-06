@@ -48,6 +48,8 @@ return [
         'saved' => 'Bannissement enregistré.',
         'cancelled' => 'Bannissement planifié annulé.',
         'cannot_cancel' => 'Seul un bannissement qui n’a pas commencé peut être annulé.',
+        'start_in_future' => 'Le début du bannissement doit se situer dans le futur.',
+        'end_after_start' => 'La fin du bannissement doit être postérieure à son début.',
     ],
     'completion' => [
         'approved_points_added' => 'Tâche approuvée et points ajoutés.',

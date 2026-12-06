@@ -98,6 +98,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         $format = app()->getLocale() === 'fr' ? 'd/m/Y à H:i T' : 'm/d/Y g:i A T';
 
-        return $ban->ends_at->format($format);
+        return $ban->ends_at->copy()->setTimezone(config('app.user_timezone', 'Europe/Paris'))->format($format);
     }
 }
