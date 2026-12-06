@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\TeenBan;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,35 @@ use Illuminate\Validation\Rules;
 
 class TeenController extends Controller
 {
+    public function saveBan(Request $request, User $teen): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'parent', 403);
+        abort_unless($teen->role === 'teen', 404);
+
+        $data = $request->validate([
+            'starts_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:now'],
+            'ends_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:starts_at'],
+        ]);
+
+        $ban = $teen->bans()->whereNull('cancelled_at')->where('starts_at', '>', now())->latest('starts_at')->first();
+        $ban ??= new TeenBan(['user_id' => $teen->id, 'created_by' => $request->user()->id]);
+        $ban->fill(['starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at']]);
+        $ban->save();
+
+        return response()->json(['message' => __('messages.teen_ban.saved')]);
+    }
+
+    public function cancelBan(Request $request, User $teen, TeenBan $ban): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'parent', 403);
+        abort_unless($teen->role === 'teen' && $ban->user_id === $teen->id, 404);
+        abort_if($ban->starts_at->lte(now()) || $ban->cancelled_at !== null, 422, __('messages.teen_ban.cannot_cancel'));
+
+        $ban->update(['cancelled_at' => now()]);
+
+        return response()->json(['message' => __('messages.teen_ban.cancelled')]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         abort_unless($request->user()?->role === 'parent', 403);

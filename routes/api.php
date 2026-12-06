@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/teens', [TeenController::class, 'store'])->name('api.teens.store');
     Route::put('/teens/{teen}', [TeenController::class, 'update'])->name('api.teens.update');
+    Route::post('/teens/{teen}/ban', [TeenController::class, 'saveBan'])->name('api.teens.ban.save');
+    Route::delete('/teens/{teen}/ban/{ban}', [TeenController::class, 'cancelBan'])->name('api.teens.ban.cancel');
     Route::patch('/teens/{teen}/points', [TeenController::class, 'updatePoints'])->name('api.teens.points.update');
     Route::delete('/teens/{teen}', [TeenController::class, 'destroy'])->name('api.teens.destroy');
 

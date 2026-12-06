@@ -185,6 +185,17 @@ class UniFiService
         }
     }
 
+    public function unauthorizeGuest(string $macAddress): bool
+    {
+        $this->ensureConnected();
+        $revoked = $this->client->unauthorize_guest(strtolower(str_replace('-', ':', $macAddress)));
+        if (! $revoked) {
+            throw new \RuntimeException('UniFi did not confirm guest access revocation.');
+        }
+
+        return true;
+    }
+
     /**
      * Confirm that a MAC address is currently connected to the configured UniFi site.
      *

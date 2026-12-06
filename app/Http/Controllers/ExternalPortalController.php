@@ -51,6 +51,14 @@ class ExternalPortalController extends Controller
         if ($user->role !== 'teen') {
             return view('portal.index', ['state' => 'teen_only', 'context' => $context]);
         }
+        $activeBan = $user->activeBan();
+        if ($activeBan !== null) {
+            return view('portal.index', [
+                'state' => 'banned',
+                'context' => $context,
+                'banEndsAt' => $user->temporaryBanEndLabel(),
+            ]);
+        }
 
         if (! $this->contextIsCurrent($context)) {
             return view('portal.index', ['state' => 'client_pending', 'context' => $context]);
@@ -127,6 +135,10 @@ class ExternalPortalController extends Controller
     {
         abort_unless($request->user()?->role === 'teen', 403);
 
+        if ($request->user()->isTemporarilyBanned()) {
+            return $this->portalRedirect($request, $site)->withErrors(['device' => $request->user()->temporaryBanMessage()]);
+        }
+
         $context = $request->session()->get('external_portal');
         if (! is_array($context) || ! $this->contextMatchesConfiguration($context) || ! $this->contextIsCurrent($context)) {
             return $this->portalRedirect($request, $site)->withErrors(['portal' => __('portal.errors.reconnect')]);
@@ -168,6 +180,9 @@ class ExternalPortalController extends Controller
         }
 
         $user = $request->user();
+        if ($user->isTemporarilyBanned()) {
+            return $this->portalRedirect($request, $site)->withErrors(['reward' => $user->temporaryBanMessage()]);
+        }
         $device = UserDevice::query()
             ->where('mac_address', $context['mac'])
             ->where('user_id', $user->id)
@@ -193,6 +208,9 @@ class ExternalPortalController extends Controller
                 $lockedUser = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
                 $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
                 abort_unless($lockedDevice->user_id === $lockedUser->id && $lockedDevice->status === 'active', 403);
+                if ($lockedUser->isTemporarilyBanned()) {
+                    throw new \DomainException($lockedUser->temporaryBanMessage());
+                }
 
                 $duplicate = RewardRedemption::query()->where('portal_request_key', $data['request_key'])->first();
                 if ($duplicate !== null) {

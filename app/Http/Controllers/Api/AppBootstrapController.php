@@ -7,6 +7,7 @@ use App\Models\Chore;
 use App\Models\ChoreClaim;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
+use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ClaimService;
@@ -108,6 +109,13 @@ class AppBootstrapController extends Controller
                 'name' => $teen->name,
                 'email' => $teen->email,
                 'pointsBalance' => $teen->points_balance,
+                'ban' => $teen->bans()->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at')->get()->map(fn (TeenBan $ban): array => [
+                    'id' => $ban->id,
+                    'startsAt' => $ban->starts_at->format('Y-m-d\\TH:i'),
+                    'endsAt' => $ban->ends_at->format('Y-m-d\\TH:i'),
+                    'active' => $ban->isActive(),
+                    'revokeStatus' => $ban->wifi_revoke_status,
+                ])->first(),
             ])->values(),
             'devices' => $devices->map(fn (UserDevice $device) => [
                 'id' => $device->id,

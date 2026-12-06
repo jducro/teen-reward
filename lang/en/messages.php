@@ -42,6 +42,13 @@ return [
         'points_updated' => 'Teen points updated.',
         'deleted' => 'Teen account deleted.',
     ],
+    'teen_ban' => [
+        'active' => 'This action is unavailable during the ban.',
+        'active_until' => 'This action is unavailable until :ends_at.',
+        'saved' => 'Ban saved.',
+        'cancelled' => 'Scheduled ban cancelled.',
+        'cannot_cancel' => 'Only a ban that has not started can be cancelled.',
+    ],
     'completion' => [
         'approved_points_added' => 'Chore approved and points added.',
     ],

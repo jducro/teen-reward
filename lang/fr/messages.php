@@ -42,6 +42,13 @@ return [
         'points_updated' => 'Points ado mis à jour.',
         'deleted' => 'Compte ado supprimé.',
     ],
+    'teen_ban' => [
+        'active' => 'Cette action est indisponible pendant le bannissement.',
+        'active_until' => 'Cette action est indisponible jusqu’au :ends_at.',
+        'saved' => 'Bannissement enregistré.',
+        'cancelled' => 'Bannissement planifié annulé.',
+        'cannot_cancel' => 'Seul un bannissement qui n’a pas commencé peut être annulé.',
+    ],
     'completion' => [
         'approved_points_added' => 'Tâche approuvée et points ajoutés.',
     ],

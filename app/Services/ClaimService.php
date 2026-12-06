@@ -93,6 +93,10 @@ class ClaimService
      */
     public function createAndApproveClaim(Chore $chore, User $teen): array
     {
+        if ($teen->isTemporarilyBanned()) {
+            return ['success' => false, 'message' => $teen->temporaryBanMessage(), 'status_code' => 422];
+        }
+
         $periodStart = $this->calculatePeriodStart($chore, Carbon::now());
 
         if ($chore->recurrence_type !== 'none') {

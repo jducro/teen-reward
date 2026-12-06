@@ -68,6 +68,7 @@ export type Teen = {
     name: string;
     email: string;
     pointsBalance: number;
+    ban: { id: number; startsAt: string; endsAt: string; active: boolean; revokeStatus: string | null } | null;
 };
 
 export type TeenDraft = {
