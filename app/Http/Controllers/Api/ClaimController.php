@@ -53,46 +53,21 @@ class ClaimController extends Controller
     {
         abort_unless($request->user()?->role === 'parent', 403);
 
-        if ($claim->status !== 'pending') {
-            return response()->json([
-                'message' => __('messages.claim.only_pending_can_be_approved'),
-            ], 422);
-        }
-
-        $claim->loadMissing(['chore', 'user']);
-
-        if ($claim->user->isTemporarilyBanned()) {
-            return response()->json(['message' => $claim->user->temporaryBanMessage()], 422);
-        }
-
-        $points = $claim->chore->points_value;
-        $claim->user->increment('points_balance', $points);
-        $claim->update([
-            'status' => 'approved',
-            'points_awarded' => $points,
-        ]);
+        $result = $this->claimService->approveClaim($claim);
 
         return response()->json([
-            'message' => __('messages.claim.approved'),
-        ]);
+            'message' => $result['message'],
+        ], $result['status_code']);
     }
 
     public function reject(Request $request, ChoreClaim $claim): JsonResponse
     {
         abort_unless($request->user()?->role === 'parent', 403);
 
-        if ($claim->status !== 'pending') {
-            return response()->json([
-                'message' => __('messages.claim.only_pending_can_be_rejected'),
-            ], 422);
-        }
-
-        $claim->update([
-            'status' => 'rejected',
-        ]);
+        $result = $this->claimService->rejectClaim($claim);
 
         return response()->json([
-            'message' => __('messages.claim.rejected'),
-        ]);
+            'message' => $result['message'],
+        ], $result['status_code']);
     }
 }

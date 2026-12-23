@@ -41,7 +41,7 @@ class RewardManagementTest extends TestCase
             ->deleteJson("/api/rewards/{$reward->id}")
             ->assertOk();
 
-        $this->assertDatabaseMissing('rewards', ['id' => $reward->id]);
+        $this->assertSoftDeleted($reward);
     }
 
     public function test_teen_cannot_access_reward_management(): void

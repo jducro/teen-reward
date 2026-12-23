@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $points_value
  * @property string $category
  * @property int $assigned_to
- * @property int $created_by
+ * @property int|null $created_by
  * @property bool $active
  * @property string $recurrence_type
  * @property int|null $recurrence_interval
@@ -28,7 +29,7 @@ use Illuminate\Support\Carbon;
  */
 class Chore extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $guarded = [];
 

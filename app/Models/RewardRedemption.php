@@ -23,9 +23,10 @@ class RewardRedemption extends Model
         'access_expires_at' => 'datetime',
     ];
 
+    /** Deleted rewards stay reachable so that history and active Wi-Fi access keep working. */
     public function reward(): BelongsTo
     {
-        return $this->belongsTo(Reward::class);
+        return $this->belongsTo(Reward::class)->withTrashed();
     }
 
     public function user(): BelongsTo

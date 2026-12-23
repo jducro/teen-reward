@@ -20,9 +20,8 @@ export function useSpaAppState() {
     const [panelError, setPanelError] = useState('');
     const [payload, setPayload] = useState<BootstrapPayload>(EMPTY_PAYLOAD);
 
+    // `loading` only covers the first load: later refreshes must not unmount the current page.
     const refresh = useCallback(async () => {
-        setLoading(true);
-
         try {
             const nextPayload = (await request('/api/bootstrap')) as BootstrapPayload;
             setPayload({

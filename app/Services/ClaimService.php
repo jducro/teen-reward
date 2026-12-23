@@ -6,6 +6,8 @@ use App\Models\Chore;
 use App\Models\ChoreClaim;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ClaimService
 {
@@ -48,93 +50,159 @@ class ClaimService
     }
 
     /**
-     * Create a new chore claim for a user (teen-initiated).
-     * Returns the created claim or null with error message.
+     * Status of the teen's claim for the chore's current period, or null when the chore can be claimed.
+     *
+     * @param  Collection<int, ChoreClaim>  $claims  Claims of a single teen
      */
-    public function createClaimForTeen(Chore $chore, User $teen): array
+    public function currentClaimStatus(Chore $chore, Collection $claims, Carbon $now): ?string
     {
-        if ($teen->isTemporarilyBanned()) {
-            return ['success' => false, 'message' => $teen->temporaryBanMessage(), 'status_code' => 422];
+        if (! $chore->isRecurring()) {
+            return null;
         }
 
-        $periodStart = $this->calculatePeriodStart($chore, Carbon::now());
+        $periodStart = $this->calculatePeriodStart($chore, $now)->toDateString();
 
-        if ($chore->recurrence_type !== 'none') {
-            $existing = ChoreClaim::query()
-                ->where('chore_id', $chore->id)
-                ->where('user_id', $teen->id)
-                ->whereDate('period_start', $periodStart->toDateString())
-                ->first();
-
-            if ($existing) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.claim.already_claimed_current_period'),
-                    'status_code' => 422,
-                ];
-            }
-        }
-
-        $claim = ChoreClaim::query()->create([
-            'chore_id' => $chore->id,
-            'user_id' => $teen->id,
-            'period_start' => $periodStart->toDateString(),
-            'status' => 'pending',
-        ]);
-
-        return [
-            'success' => true,
-            'message' => __('messages.claim.submitted_for_approval'),
-            'claim' => $claim,
-            'status_code' => 201,
-        ];
+        return $claims->first(
+            fn (ChoreClaim $claim): bool => $claim->chore_id === $chore->id
+                && $claim->period_start !== null
+                && Carbon::parse($claim->period_start)->toDateString() === $periodStart
+        )?->status;
     }
 
     /**
-     * Create and immediately approve a chore claim on behalf of a teen.
-     * Awards points automatically.
-     * Returns the created claim or error response.
+     * Create a new chore claim for a user (teen-initiated).
+     *
+     * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
+     */
+    public function createClaimForTeen(Chore $chore, User $teen): array
+    {
+        return $this->createClaim($chore, $teen, approved: false);
+    }
+
+    /**
+     * Create and immediately approve a chore claim on behalf of a teen, awarding its points.
+     *
+     * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
      */
     public function createAndApproveClaim(Chore $chore, User $teen): array
     {
-        if ($teen->isTemporarilyBanned()) {
-            return ['success' => false, 'message' => $teen->temporaryBanMessage(), 'status_code' => 422];
-        }
+        return $this->createClaim($chore, $teen, approved: true);
+    }
 
-        $periodStart = $this->calculatePeriodStart($chore, Carbon::now());
+    /**
+     * Approve a pending claim and award its points exactly once.
+     *
+     * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
+     */
+    public function approveClaim(ChoreClaim $claim): array
+    {
+        return DB::transaction(function () use ($claim): array {
+            $teen = User::query()->lockForUpdate()->findOrFail($claim->user_id);
+            $lockedClaim = ChoreClaim::query()->with('chore')->lockForUpdate()->findOrFail($claim->id);
 
-        if ($chore->recurrence_type !== 'none') {
-            $existing = ChoreClaim::query()
-                ->where('chore_id', $chore->id)
-                ->where('user_id', $teen->id)
-                ->whereDate('period_start', $periodStart->toDateString())
-                ->first();
-
-            if ($existing) {
-                return [
-                    'success' => false,
-                    'message' => __('messages.claim.already_claimed_current_period'),
-                    'status_code' => 422,
-                ];
+            if ($lockedClaim->status !== 'pending') {
+                return $this->failure(__('messages.claim.only_pending_can_be_approved'));
             }
-        }
 
-        $points = $chore->points_value;
-        $teen->increment('points_balance', $points);
+            if ($teen->isTemporarilyBanned()) {
+                return $this->failure($teen->temporaryBanMessage());
+            }
 
-        $claim = ChoreClaim::query()->create([
-            'chore_id' => $chore->id,
-            'user_id' => $teen->id,
-            'period_start' => $periodStart->toDateString(),
-            'status' => 'approved',
-            'points_awarded' => $points,
-        ]);
+            $points = $lockedClaim->chore->points_value;
+            $teen->increment('points_balance', $points);
+            $lockedClaim->update([
+                'status' => 'approved',
+                'points_awarded' => $points,
+            ]);
 
-        return [
-            'success' => true,
-            'message' => __('messages.claim.approved'),
-            'claim' => $claim,
-            'status_code' => 201,
-        ];
+            return [
+                'success' => true,
+                'message' => __('messages.claim.approved'),
+                'claim' => $lockedClaim,
+                'status_code' => 200,
+            ];
+        });
+    }
+
+    /**
+     * Reject a pending claim.
+     *
+     * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
+     */
+    public function rejectClaim(ChoreClaim $claim): array
+    {
+        return DB::transaction(function () use ($claim): array {
+            $lockedClaim = ChoreClaim::query()->lockForUpdate()->findOrFail($claim->id);
+
+            if ($lockedClaim->status !== 'pending') {
+                return $this->failure(__('messages.claim.only_pending_can_be_rejected'));
+            }
+
+            $lockedClaim->update(['status' => 'rejected']);
+
+            return [
+                'success' => true,
+                'message' => __('messages.claim.rejected'),
+                'claim' => $lockedClaim,
+                'status_code' => 200,
+            ];
+        });
+    }
+
+    /**
+     * Locking the teen serializes concurrent requests, so a period cannot be claimed twice.
+     *
+     * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
+     */
+    private function createClaim(Chore $chore, User $teen, bool $approved): array
+    {
+        return DB::transaction(function () use ($chore, $teen, $approved): array {
+            $lockedTeen = User::query()->lockForUpdate()->findOrFail($teen->id);
+
+            if ($lockedTeen->isTemporarilyBanned()) {
+                return $this->failure($lockedTeen->temporaryBanMessage());
+            }
+
+            $periodStart = $this->calculatePeriodStart($chore, Carbon::now())->toDateString();
+
+            $alreadyClaimed = $chore->isRecurring() && ChoreClaim::query()
+                ->where('chore_id', $chore->id)
+                ->where('user_id', $lockedTeen->id)
+                ->whereDate('period_start', $periodStart)
+                ->exists();
+
+            if ($alreadyClaimed) {
+                return $this->failure(__('messages.claim.already_claimed_current_period'));
+            }
+
+            if ($approved) {
+                $lockedTeen->increment('points_balance', $chore->points_value);
+            }
+
+            $claim = ChoreClaim::query()->create([
+                'chore_id' => $chore->id,
+                'user_id' => $lockedTeen->id,
+                'period_start' => $periodStart,
+                'status' => $approved ? 'approved' : 'pending',
+                'points_awarded' => $approved ? $chore->points_value : null,
+            ]);
+
+            return [
+                'success' => true,
+                'message' => $approved
+                    ? __('messages.claim.approved')
+                    : __('messages.claim.submitted_for_approval'),
+                'claim' => $claim,
+                'status_code' => 201,
+            ];
+        });
+    }
+
+    /**
+     * @return array{success: bool, message: string, status_code: int}
+     */
+    private function failure(string $message): array
+    {
+        return ['success' => false, 'message' => $message, 'status_code' => 422];
     }
 }

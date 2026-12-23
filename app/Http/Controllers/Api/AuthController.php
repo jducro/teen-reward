@@ -17,15 +17,19 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /**
+     * Create the first parent account. Once any account exists, public registration is closed.
+     *
      * @throws ValidationException
      */
     public function register(Request $request): JsonResponse
     {
+        abort_if(User::query()->exists(), 403, __('messages.auth.registration_closed'));
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role' => ['required', Rule::in(['parent', 'teen'])],
+            'role' => ['required', Rule::in(['parent'])],
         ]);
 
         $user = User::create([

@@ -91,6 +91,10 @@ export default function Shop({
   }
 
   async function removeReward(rewardId: number) {
+    if (!window.confirm(intl.formatMessage({ id: 'shop.confirmDelete', defaultMessage: 'Delete this reward? Its history will be kept.' }))) {
+      return;
+    }
+
     const success = await onDelete(rewardId);
 
     if (success && editingId === rewardId) {
@@ -317,7 +321,9 @@ export default function Shop({
                 <AppIcon value={purchased.emoji} className="modal-reward-icon" />
               </div>
               <div style={{ fontWeight: 800, fontSize: 20 }}>{purchased.name}</div>
-              <p className="voucher-code">{intl.formatMessage({ id: 'shop.modal.voucherCode', defaultMessage: 'Code: {code}' }, { code: purchased.voucherCode })}</p>
+              {purchased.voucherCode ? (
+                <p className="voucher-code">{intl.formatMessage({ id: 'shop.modal.voucherCode', defaultMessage: 'Code: {code}' }, { code: purchased.voucherCode })}</p>
+              ) : null}
             </motion.div>
           </motion.div>
         )}

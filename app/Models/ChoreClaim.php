@@ -16,9 +16,10 @@ class ChoreClaim extends Model
 
     protected $guarded = [];
 
+    /** Deleted chores stay reachable so that claim history keeps its titles. */
     public function chore(): BelongsTo
     {
-        return $this->belongsTo(Chore::class);
+        return $this->belongsTo(Chore::class)->withTrashed();
     }
 
     public function user(): BelongsTo

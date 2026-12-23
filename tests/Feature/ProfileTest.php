@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Chore;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Tests\TestCase;
@@ -98,5 +99,18 @@ class ProfileTest extends TestCase
         $response->assertStatus(422);
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_parent_who_created_chores_can_delete_their_account(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $chore = Chore::factory()->create(['created_by' => $parent->id]);
+
+        $this->actingAs($parent)
+            ->deleteJson('/api/profile', ['password' => 'password'])
+            ->assertOk();
+
+        $this->assertNull($parent->fresh());
+        $this->assertDatabaseHas('chores', ['id' => $chore->id, 'created_by' => null]);
     }
 }
