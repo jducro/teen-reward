@@ -103,3 +103,16 @@ it('shows a teen neither the filter nor their own name', async () => {
     expect(screen.queryByLabelText('Show activity of')).toBeNull();
     expect(claims.queryByText(/Alice/)).toBeNull();
 });
+
+it('lists redeemed vouchers with their code and status', async () => {
+    claimPages['/api/redemptions'] = async () => ({
+        data: [{ id: 1, status: 'fulfilled', redeemedAt: null, voucherCode: 'WIFI-123', user: { id: 1, name: 'Alice' }, reward: { id: 1, name: 'Movie night' } }],
+        nextCursor: null,
+    } as unknown as HistoryPage<Claim>);
+    renderActivity();
+    const vouchers = within(screen.getByRole('region', { name: 'Voucher history' }));
+
+    expect(await vouchers.findByText('Movie night')).toBeTruthy();
+    expect(vouchers.getByText('WIFI-123')).toBeTruthy();
+    expect(vouchers.getByText('fulfilled')).toBeTruthy();
+});

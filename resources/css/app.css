@@ -1,18 +1,35 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Tailwind utilities win over the hand-written styles of screens that are not migrated yet.
+ * Preflight is left out on purpose: those screens rely on browser defaults. Import it here once
+ * styles.css is gone.
+ */
+@layer theme, legacy, utilities;
 
-@layer base {
-    :root {
-        color-scheme: dark;
-    }
+@import 'tailwindcss/theme.css' layer(theme);
+@import './styles.css' layer(legacy);
+@import 'tailwindcss/utilities.css' layer(utilities) source('../js');
 
-    body {
-        min-height: 100vh;
-    }
+@theme {
+    --font-sans: 'Nunito', sans-serif;
 
-    ::selection {
-        background: rgba(34, 211, 238, 0.35);
-        color: #e2e8f0;
-    }
+    --color-brand: #ff6b6b;
+    --color-brand-warm: #ff9f43;
+    --color-brand-strong: #ff4757;
+    --color-sun: #ffd93d;
+    --color-cream: #fff8f0;
+    --color-cream-dark: #ffe8b3;
+    --color-ink: #333;
+    --color-muted: #777;
+
+    --color-success: #047857;
+    --color-success-soft: #d1fae5;
+    --color-warning: #92400e;
+    --color-warning-soft: #fef3c7;
+    --color-danger: #b91c1c;
+    --color-danger-soft: #fee2e2;
+    --color-neutral: #374151;
+    --color-neutral-soft: #e5e7eb;
+
+    --radius-panel: 20px;
+    --shadow-panel: 0 4px 20px rgb(0 0 0 / 0.06);
 }

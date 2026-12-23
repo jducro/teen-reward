@@ -1,0 +1,61 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import Button from '../components/Button';
+import { SelectField, TextField } from '../components/Field';
+import StatusBadge from '../components/StatusBadge';
+
+afterEach(cleanup);
+
+describe('shared components', () => {
+  it('does not submit the surrounding form unless asked to', () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button>Cancel</Button>
+        <Button type="submit">Save</Button>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('ignores clicks while disabled', () => {
+    const onClick = vi.fn();
+    render(<Button variant="danger" disabled onClick={onClick}>Delete</Button>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('links each label to its control', () => {
+    render(
+      <>
+        <TextField id="name" label="Name" defaultValue="Phone" />
+        <SelectField id="teen" label="Teen" defaultValue="2">
+          <option value="1">Alice</option>
+          <option value="2">Bob</option>
+        </SelectField>
+      </>,
+    );
+
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Phone');
+    expect(screen.getByLabelText<HTMLSelectElement>('Teen').value).toBe('2');
+  });
+
+  it.each([
+    ['approved', 'text-success'],
+    ['pending_approval', 'text-warning'],
+    ['rejected', 'text-danger'],
+    ['inactive', 'text-neutral'],
+    ['unknown', 'text-neutral'],
+  ])('colours the %s status', (status, className) => {
+    render(<StatusBadge status={status}>Status</StatusBadge>);
+
+    expect(screen.getByText('Status').classList.contains(className)).toBe(true);
+  });
+});
