@@ -52,6 +52,20 @@ export type Claim = {
     } | null;
 };
 
+export type Redemption = {
+    id: number;
+    status: string;
+    voucherCode: string | null;
+    redeemedAt: string | null;
+    user: { id: number; name: string } | null;
+    reward: { id: number; name: string } | null;
+};
+
+export type HistoryPage<T> = {
+    data: T[];
+    nextCursor: string | null;
+};
+
 export type RewardType = 'physical' | 'wifi';
 
 export type Reward = {
@@ -88,23 +102,7 @@ export type BootstrapPayload = {
     availableChoresByTeen?: Record<number, Chore[]>;
     chores: Chore[];
     claims: Claim[];
-    claimHistory: Claim[];
     rewards: Reward[];
-    redemptions: Array<{
-        id: number;
-        status: string;
-        voucherCode: string | null;
-        redeemedAt: string | null;
-        user?: {
-            id: number;
-            name: string;
-        } | null;
-        reward: {
-            id: number;
-            name: string;
-            durationMinutes: number;
-        } | null;
-    }>;
     stats: {
         availableChores: number;
         pendingClaims: number;
@@ -202,22 +200,8 @@ export type SettingsProps = {
 };
 
 export type ActivityProps = {
-    claims: Claim[];
-    redemptions: Array<{
-        id: number;
-        status: string;
-        voucherCode: string | null;
-        redeemedAt: string | null;
-        user?: {
-            id: number;
-            name: string;
-        } | null;
-        reward: {
-            id: number;
-            name: string;
-            durationMinutes: number;
-        } | null;
-    }>;
+    teens: Teen[];
+    isParent: boolean;
 };
 
 export type TasksProps = {

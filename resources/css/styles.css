@@ -318,6 +318,29 @@ body {
   font-size: 14px;
 }
 
+.activity-error {
+  margin-top: 12px;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.activity-more {
+  display: block;
+  margin: 14px auto 0;
+  padding: 10px 20px;
+  border: 2px solid #ffe8b3;
+  border-radius: 999px;
+  background: white;
+  color: #333;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.activity-more:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .activity-list {
   display: grid;
   gap: 10px;

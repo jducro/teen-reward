@@ -26,4 +26,28 @@ class ChoreClaim extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * Requires the `chore` and `user` relations to be loaded.
+     *
+     * @return array<string, mixed>
+     */
+    public function toApiArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status,
+            'createdAt' => $this->created_at?->toIso8601String(),
+            'chore' => [
+                'id' => $this->chore->id,
+                'title' => $this->chore->title,
+                'pointsValue' => $this->chore->points_value,
+                'emoji' => $this->chore->emoji,
+            ],
+            'user' => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+            ],
+        ];
+    }
 }

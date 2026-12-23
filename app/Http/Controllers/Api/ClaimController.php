@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\HistoryRequest;
 use App\Models\Chore;
 use App\Models\ChoreClaim;
 use App\Models\User;
@@ -13,6 +14,25 @@ use Illuminate\Http\Request;
 class ClaimController extends Controller
 {
     public function __construct(private ClaimService $claimService) {}
+
+    /**
+     * Claim history, newest first: every teen's for a parent, their own for a teen.
+     */
+    public function index(HistoryRequest $request): JsonResponse
+    {
+        $userId = $request->historyUserId();
+
+        $claims = ChoreClaim::query()
+            ->when($userId !== null, fn ($query) => $query->where('user_id', $userId))
+            ->with(['chore', 'user'])
+            ->orderByDesc('id')
+            ->cursorPaginate(HistoryRequest::PER_PAGE);
+
+        return response()->json([
+            'data' => $claims->getCollection()->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
+            'nextCursor' => $claims->nextCursor()?->encode(),
+        ]);
+    }
 
     /**
      * Teen-initiated claim (requires approval).

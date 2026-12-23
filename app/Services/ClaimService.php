@@ -78,6 +78,28 @@ class ClaimService
     }
 
     /**
+     * Claims that may belong to the current period of the given recurring chores, in a single query.
+     *
+     * @param  Collection<int, Chore>  $chores
+     * @param  array<int, int>  $teenIds
+     * @return Collection<int, ChoreClaim>
+     */
+    public function recentClaims(Collection $chores, array $teenIds, Carbon $now): Collection
+    {
+        $recurringChores = $chores->filter(fn (Chore $chore): bool => $chore->isRecurring());
+        $oldestPeriodStart = $recurringChores
+            ->map(fn (Chore $chore): string => $this->calculatePeriodStart($chore, $now)->toDateString())
+            ->min();
+
+        return ChoreClaim::query()
+            ->whereIn('user_id', $teenIds)
+            ->whereIn('chore_id', $recurringChores->modelKeys())
+            ->where('period_start', '>=', $oldestPeriodStart ?? $now->toDateString())
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
      * Create a new chore claim for a user (teen-initiated).
      *
      * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
