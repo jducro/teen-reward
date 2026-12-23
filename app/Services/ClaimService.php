@@ -27,12 +27,20 @@ class ClaimService
 
     /**
      * Calculate custom period start based on chore creation date and interval.
+     *
+     * Months are counted from the first day of the creation month: counting from the 31st
+     * would overflow short months and skip a period.
      */
     private function calculateCustomPeriodStart(Chore $chore, Carbon $now): Carbon
     {
         $interval = (int) ($chore->recurrence_interval ?? 1);
         $unit = $chore->recurrence_unit ?: 'days';
         $anchor = Carbon::parse($chore->created_at)->startOfDay();
+
+        if ($unit === 'months') {
+            $anchor->startOfMonth();
+        }
+
         $diff = (int) match ($unit) {
             'days' => $anchor->diffInDays($now),
             'weeks' => $anchor->diffInWeeks($now),
@@ -44,7 +52,7 @@ class ClaimService
         return match ($unit) {
             'days' => $anchor->copy()->addDays($periodCount * $interval),
             'weeks' => $anchor->copy()->addWeeks($periodCount * $interval)->startOfWeek(),
-            'months' => $anchor->copy()->addMonths($periodCount * $interval)->startOfMonth(),
+            'months' => $anchor->copy()->addMonths($periodCount * $interval),
             default => $anchor->copy()->addDays($periodCount * $interval),
         };
     }
