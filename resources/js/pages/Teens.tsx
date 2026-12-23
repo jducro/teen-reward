@@ -61,17 +61,17 @@ export default function Teens({
 
   if (!canManage) {
     return (
-      <div className="teens-page">
-        <p className="role-tip">{intl.formatMessage({ id: 'teens.parentOnly', defaultMessage: 'Parent access only.' })}</p>
+      <div className="grid grid-cols-1 gap-4">
+        <p className="text-center text-[13px] text-muted">{intl.formatMessage({ id: 'teens.parentOnly', defaultMessage: 'Parent access only.' })}</p>
       </div>
     );
   }
 
   return (
-    <div className="teens-page">
-      <header className="teens-header">
-        <h2>🧑‍🎓 {intl.formatMessage({ id: 'teens.title', defaultMessage: 'Manage teens' })}</h2>
-        <p>{intl.formatMessage({ id: 'teens.summary', defaultMessage: '{count} teen account(s) • {points} total points' }, { count: orderedTeens.length, points: totalPoints })}</p>
+    <div className="grid grid-cols-1 gap-4">
+      <header className="text-center">
+        <h2 className="text-[28px] font-black text-ink">🧑‍🎓 {intl.formatMessage({ id: 'teens.title', defaultMessage: 'Manage teens' })}</h2>
+        <p className="mt-1.5 text-sm font-bold text-muted">{intl.formatMessage({ id: 'teens.summary', defaultMessage: '{count} teen account(s) • {points} total points' }, { count: orderedTeens.length, points: totalPoints })}</p>
       </header>
 
       <Panel>
