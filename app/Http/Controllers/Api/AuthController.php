@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
@@ -19,11 +20,14 @@ class AuthController extends Controller
     /**
      * Create the first parent account. Once any account exists, public registration is closed.
      *
+     * The check is repeated under a lock shared by all registrations, so that simultaneous
+     * requests cannot each create a "first" account.
+     *
      * @throws ValidationException
      */
     public function register(Request $request): JsonResponse
     {
-        abort_if(User::query()->exists(), 403, __('messages.auth.registration_closed'));
+        $this->ensureRegistrationIsOpen();
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -32,12 +36,18 @@ class AuthController extends Controller
             'role' => ['required', Rule::in(['parent'])],
         ]);
 
-        $user = User::create([
+        $attributes = [
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
-        ]);
+        ];
+
+        $user = Cache::lock('first-account-registration', 10)->block(10, function () use ($attributes): User {
+            $this->ensureRegistrationIsOpen();
+
+            return User::create($attributes);
+        });
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -77,5 +87,10 @@ class AuthController extends Controller
             'message' => __('messages.auth.logged_out'),
             'csrfToken' => csrf_token(),
         ]);
+    }
+
+    private function ensureRegistrationIsOpen(): void
+    {
+        abort_if(User::query()->exists(), 403, __('messages.auth.registration_closed'));
     }
 }
