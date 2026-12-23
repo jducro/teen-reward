@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useIntl } from 'react-intl'
+import HomeHeading from '../components/HomeHeading'
 import SummaryCard from '../components/SummaryCard'
 import type { DashboardProps } from '../type'
 
@@ -44,32 +45,19 @@ export default function Dashboard({
   const remaining = Math.max(nextLevelAt - coins, 0)
 
   return (
-    <div className="dashboard">
-      <motion.p
-        className="greeting"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        {intl.formatMessage({ id: 'dashboard.greeting', defaultMessage: 'Hey little ninja 👋' })}
-      </motion.p>
-      <motion.h1
-        className="username"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.1 }}
-      >
-        {userName}
-      </motion.h1>
+    <div className="grow pt-7.5 text-center min-[900px]:pt-2">
+      <HomeHeading greeting={intl.formatMessage({ id: 'dashboard.greeting', defaultMessage: 'Hey little ninja 👋' })} name={userName} />
 
       <motion.div
-        className="balance-card"
+        className="relative my-5 overflow-hidden rounded-3xl bg-linear-135 from-sun to-brand-warm p-7.5 shadow-panel"
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        <p className="balance-label">{intl.formatMessage({ id: 'dashboard.currentPoints', defaultMessage: 'Current points' })}</p>
+        <span className="absolute -top-2.5 -right-2.5 text-[80px] opacity-20" aria-hidden="true">💰</span>
+        <p className="mb-2 text-sm tracking-[2px] text-white uppercase">{intl.formatMessage({ id: 'dashboard.currentPoints', defaultMessage: 'Current points' })}</p>
         <motion.div
-          className="balance-amount"
+          className="text-[56px] font-black text-white text-shadow-[2px_2px_0_rgb(0_0_0/0.2)]"
           key={coins}
           initial={{ scale: 1.4 }}
           animate={{ scale: 1 }}
@@ -77,7 +65,7 @@ export default function Dashboard({
         >
           {coins}
         </motion.div>
-        <span className="level-badge">
+        <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-bold text-brand shadow-panel">
           ⭐ {name}
         </span>
       </motion.div>
@@ -88,19 +76,19 @@ export default function Dashboard({
         transition={{ delay: 0.35 }}
       >
         {level < 6 ? (
-          <p style={{ fontSize: 13, color: '#999', marginBottom: 6 }}>
+          <p className="mb-1.5 text-[13px] text-muted">
             {intl.formatMessage({ id: 'dashboard.nextLevelIn', defaultMessage: 'Next level in {remaining} coins' }, { remaining })}
           </p>
         ) : null}
-        <div className="level-progress">
+        <div className="my-5 h-4 overflow-hidden rounded-full bg-neutral-soft">
           <motion.div
-            className="level-progress-fill"
+            className="h-full rounded-full bg-linear-to-r from-brand to-brand-warm"
             initial={{ width: 0 }}
             animate={{ width: `${pct}%` }}
             transition={{ duration: 1.2, ease: 'easeOut' }}
           />
         </div>
-        <p className="progress-text">
+        <p className="mt-1.5 text-[13px] text-muted">
           {level < 6
             ? intl.formatMessage({ id: 'dashboard.progressPercent', defaultMessage: '{pct}% toward level {next}' }, { pct: Math.round(pct), next: level + 1 })
             : intl.formatMessage({ id: 'dashboard.maxLevel', defaultMessage: 'Maximum level reached 🎉' })}
@@ -108,7 +96,7 @@ export default function Dashboard({
       </motion.div>
 
       <motion.div
-        className="bonus-banner"
+        className="mt-5 animate-pulse-soft rounded-2xl bg-brand px-5 py-4 text-[15px] font-bold text-white"
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.5 }}
@@ -117,7 +105,7 @@ export default function Dashboard({
       </motion.div>
 
       <motion.div
-        className="dashboard-summary-grid"
+        className="mt-4.5 grid grid-cols-3 gap-3"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.65 }}
