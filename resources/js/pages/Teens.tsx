@@ -268,13 +268,19 @@ export default function Teens({
                       {teen.ban.revokeStatus === 'failed' ? <p role="status" className="role-tip">{intl.formatMessage({ id: 'teens.ban.wifiRevokeFailed', defaultMessage: 'Wi-Fi access could not be revoked.' })}</p> : null}
                     </>
                   ) : null}
-                  <div className="form-field">
+                  <div className="teen-ban">
+                    <div className="form-field">
                       <label htmlFor={`teen-ban-start-${teen.id}`}>{intl.formatMessage({ id: 'teens.ban.start', defaultMessage: 'Ban starts' })}</label>
                       <input id={`teen-ban-start-${teen.id}`} className="crud-input" type="datetime-local" value={banDrafts[teen.id]?.startsAt ?? teen.ban?.startsAt ?? ''} onChange={(event) => setBanDrafts((drafts) => ({ ...drafts, [teen.id]: { startsAt: event.target.value, endsAt: drafts[teen.id]?.endsAt ?? teen.ban?.endsAt ?? '' } }))} />
+                    </div>
+                    <div className="form-field">
                       <label htmlFor={`teen-ban-end-${teen.id}`}>{intl.formatMessage({ id: 'teens.ban.end', defaultMessage: 'Ban ends' })}</label>
                       <input id={`teen-ban-end-${teen.id}`} className="crud-input" type="datetime-local" value={banDrafts[teen.id]?.endsAt ?? teen.ban?.endsAt ?? ''} onChange={(event) => setBanDrafts((drafts) => ({ ...drafts, [teen.id]: { startsAt: drafts[teen.id]?.startsAt ?? teen.ban?.startsAt ?? '', endsAt: event.target.value } }))} />
+                    </div>
+                    <div className="teen-ban-actions">
                       <button type="button" className="teen-save-btn" disabled={busyKey === `teen:ban:${teen.id}`} onClick={() => void saveTeenBan(teen.id)}>{intl.formatMessage({ id: teen.ban ? 'teens.ban.update' : 'teens.ban.schedule', defaultMessage: teen.ban ? 'Update ban' : 'Schedule ban' })}</button>
                       {teen.ban ? <button type="button" className="crud-delete-btn" disabled={busyKey === `teen:ban:${teen.id}`} onClick={() => void cancelTeenBan(teen.id, teen.ban!.id)}>{intl.formatMessage({ id: 'teens.ban.cancel', defaultMessage: 'Cancel ban' })}</button> : null}
+                    </div>
                   </div>
                 </div>
 

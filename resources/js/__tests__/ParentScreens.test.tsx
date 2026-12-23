@@ -1,0 +1,85 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { IntlProvider } from 'react-intl';
+import { afterEach, expect, it, vi } from 'vitest';
+import Approvals from '../pages/Approvals';
+import ParentDashboard from '../pages/ParentDashboard';
+import type { Chore, Device, Teen } from '../type';
+
+afterEach(cleanup);
+
+const teens: Teen[] = [
+    { id: 1, name: 'Alice', email: 'alice@example.com', pointsBalance: 120, ban: null },
+    { id: 2, name: 'Bob', email: 'bob@example.com', pointsBalance: 30, ban: null },
+];
+
+function renderInEnglish(children: ReactNode) {
+    return render(<IntlProvider locale="en">{children}</IntlProvider>);
+}
+
+function renderDashboard(props: Partial<Parameters<typeof ParentDashboard>[0]> = {}) {
+    const onNavigate = vi.fn();
+    renderInEnglish(
+        <ParentDashboard userName="Sam" teens={teens} pendingActionCount={0} availableChores={4} rewardsRedeemed={7} onNavigate={onNavigate} {...props} />,
+    );
+
+    return onNavigate;
+}
+
+it('gives parents an overview of their teens instead of their own points and level', () => {
+    renderDashboard();
+
+    expect(screen.getByText('120 points')).toBeTruthy();
+    expect(screen.getByText('30 points')).toBeTruthy();
+    expect(screen.getByText(/Nothing to review/)).toBeTruthy();
+    expect(screen.queryByText(/little ninja|Current points|level/i)).toBeNull();
+});
+
+it('leads from the dashboard to the items waiting for a decision', () => {
+    const onNavigate = renderDashboard({ pendingActionCount: 2 });
+
+    fireEvent.click(screen.getByRole('button', { name: /2 items to review/ }));
+
+    expect(onNavigate).toHaveBeenCalledWith('approvals');
+});
+
+it('invites a parent without teens to add one', () => {
+    const onNavigate = renderDashboard({ teens: [] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add teen' }));
+
+    expect(onNavigate).toHaveBeenCalledWith('teens');
+});
+
+it('gathers claims, pending devices and claims on behalf of a teen', () => {
+    const chore: Chore = { id: 9, title: 'Dishes', description: null, pointsValue: 5, category: 'quick', emoji: '🧹' };
+    const device: Device = { id: 5, macAddress: 'aa:bb:cc:dd:ee:01', name: 'Phone', status: 'pending_approval', createdAt: null };
+    const handlers = {
+        onApproveClaim: vi.fn().mockResolvedValue(true),
+        onRejectClaim: vi.fn().mockResolvedValue(true),
+        onClaimForTeen: vi.fn().mockResolvedValue(true),
+        onApproveDevice: vi.fn().mockResolvedValue(true),
+        onRejectDevice: vi.fn().mockResolvedValue(true),
+    };
+    renderInEnglish(
+        <Approvals
+            claims={[{ id: 3, status: 'pending', user: { id: 1, name: 'Alice' }, chore: { id: 8, title: 'Laundry', pointsValue: 10 } }]}
+            devices={[device, { ...device, id: 6, name: 'Old tablet', status: 'active' }]}
+            busyKey=""
+            teens={teens}
+            availableChoresByTeen={{ 1: [], 2: [chore] }}
+            {...handlers}
+        />,
+    );
+
+    const [approveClaim, approveDevice] = screen.getAllByRole('button', { name: 'Approve' });
+    fireEvent.click(approveClaim);
+    fireEvent.click(approveDevice);
+    fireEvent.change(screen.getByLabelText('View teen:'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }));
+
+    expect(handlers.onApproveClaim).toHaveBeenCalledWith(3);
+    expect(handlers.onApproveDevice).toHaveBeenCalledWith(5);
+    expect(handlers.onClaimForTeen).toHaveBeenCalledWith(9, 2);
+    expect(screen.queryByText('Old tablet')).toBeNull();
+});

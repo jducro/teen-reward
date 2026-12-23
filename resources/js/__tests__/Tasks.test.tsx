@@ -19,16 +19,11 @@ function renderTasks(canManage = false, locale = 'en', messages: Record<string, 
         <IntlProvider locale={locale} messages={messages}>
             <Tasks
                 chores={tasks}
-                claims={[]}
                 coins={0}
                 busyKey=""
                 canClaim={!canManage}
                 canManage={canManage}
-                teens={[]}
                 onClaim={vi.fn().mockResolvedValue(true)}
-                onClaimForTeen={vi.fn().mockResolvedValue(true)}
-                onApproveClaim={vi.fn().mockResolvedValue(true)}
-                onRejectClaim={vi.fn().mockResolvedValue(true)}
                 onCreate={onCreate}
                 onUpdate={vi.fn().mockResolvedValue(true)}
                 onDelete={onDelete}
@@ -107,4 +102,15 @@ describe('Tasks availability', () => {
         expect(onDelete).toHaveBeenCalledWith(1);
         confirm.mockRestore();
     });
+});
+
+it('shows parents how often each mission comes back', () => {
+    renderTasks(true, 'fr', frenchMessages, [
+        { ...chores[0], id: 1, recurrenceType: 'daily' },
+        { ...chores[0], id: 2, recurrenceType: 'custom', recurrenceInterval: 2, recurrenceUnit: 'weeks' },
+        { ...chores[0], id: 3, recurrenceType: 'custom', recurrenceInterval: 1, recurrenceUnit: 'months' },
+    ]);
+
+    expect([...document.querySelectorAll('.task-status')].map((label) => label.textContent))
+        .toEqual(['Quotidienne', 'Toutes les 2 semaines', 'Chaque mois']);
 });

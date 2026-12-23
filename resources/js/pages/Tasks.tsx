@@ -40,17 +40,11 @@ function CoinBurst({ x, y }: { x: number; y: number }) {
 
 export default function Tasks({
   chores,
-  claims,
   coins,
   busyKey,
   canClaim,
   canManage,
-  teens,
-  availableChoresByTeen,
   onClaim,
-  onClaimForTeen,
-  onApproveClaim,
-  onRejectClaim,
   onCreate,
   onUpdate,
   onDelete,
@@ -60,7 +54,6 @@ export default function Tasks({
   const [doneTask, setDoneTask] = useState<DoneTask | null>(null);
   const [burstPos, setBurstPos] = useState({ x: 0, y: 0 });
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [selectedTeenId, setSelectedTeenId] = useState<number | null>(null);
   const [form, setForm] = useState<ChoreDraft>({
     title: '',
     description: '',
@@ -76,24 +69,6 @@ export default function Tasks({
     () => (filter === 'all' ? chores : chores.filter((task) => task.category === filter)),
     [chores, filter],
   );
-
-  const teenClaimOptions = useMemo(() => {
-    if (!canManage) {
-      return [];
-    }
-
-    const teen = selectedTeenId ? teens.find((entry) => entry.id === selectedTeenId) : teens[0];
-    if (!teen) {
-      return [];
-    }
-
-    const choreMap = new Map(chores.map((chore) => [chore.id, chore]));
-    const available = availableChoresByTeen?.[teen.id] ?? [];
-
-    return available
-      .map((chore) => choreMap.get(chore.id) ?? chore)
-      .filter((chore): chore is Chore => Boolean(chore));
-  }, [availableChoresByTeen, canManage, chores, selectedTeenId, teens]);
 
   async function complete(task: Chore, event: React.MouseEvent<HTMLButtonElement>) {
     const succeeded = await onClaim(task.id);
@@ -177,145 +152,17 @@ export default function Tasks({
   return (
     <div className="tasks-page">
       <div className="tasks-header">
-        <h2>🧹 {intl.formatMessage({ id: 'tasks.title', defaultMessage: 'My Missions' })}</h2>
+        <h2>
+          🧹 {canManage
+            ? intl.formatMessage({ id: 'tasks.title.parent', defaultMessage: 'Missions' })
+            : intl.formatMessage({ id: 'tasks.title', defaultMessage: 'My Missions' })}
+        </h2>
         <p style={{ color: '#999', marginTop: 6 }}>
           {canManage
             ? intl.formatMessage({ id: 'tasks.subtitle.parent', defaultMessage: 'Create, edit and delete missions' })
             : intl.formatMessage({ id: 'tasks.subtitle.teen', defaultMessage: '{coins} ChoreCoins earned' }, { coins })}
         </p>
       </div>
-
-      {canManage ? (
-        <motion.section
-          className="approval-panel"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12 }}
-        >
-          <h3 className="approval-panel-title">🧾 {intl.formatMessage({ id: 'tasks.approvals.title', defaultMessage: 'Pending approvals' })}</h3>
-          {claims.length === 0 ? (
-      <p className="approval-empty">{intl.formatMessage({ id: 'tasks.approvals.empty', defaultMessage: 'No pending claims right now.' })}</p>
-          ) : (
-      <div className="approval-list">
-        {claims.map((claim) => {
-        const approveBusy = busyKey === `claim:approve:${claim.id}`;
-        const rejectBusy = busyKey === `claim:reject:${claim.id}`;
-        const actionBusy = approveBusy || rejectBusy;
-
-        return (
-          <div key={claim.id} className="approval-card">
-            <div>
-              <div className="approval-title">
-                {claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
-              </div>
-              <div className="approval-meta">
-                {claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {claim.chore?.pointsValue ?? 0} pts
-              </div>
-            </div>
-            <div className="approval-actions">
-              <button
-                type="button"
-                className="approval-btn approve"
-                disabled={actionBusy}
-                onClick={() => {
-                  void onApproveClaim(claim.id);
-                }}
-              >
-                {approveBusy ? '…' : intl.formatMessage({ id: 'claims.action.approve', defaultMessage: 'Approve' })}
-              </button>
-              <button
-                type="button"
-                className="approval-btn reject"
-                disabled={actionBusy}
-                onClick={() => {
-                  void onRejectClaim(claim.id);
-                }}
-              >
-                {rejectBusy ? '…' : intl.formatMessage({ id: 'claims.action.reject', defaultMessage: 'Reject' })}
-              </button>
-            </div>
-          </div>
-        );
-        })}
-      </div>
-          )}
-        </motion.section>
-      ) : null}
-
-      {canManage ? (
-        <motion.section className="approval-panel" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <h3 className="approval-panel-title">
-            🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Claim for a teen' })}
-          </h3>
-          {teens.length === 0 ? (
-            <p className="approval-empty">
-              {intl.formatMessage({ id: 'teens.empty', defaultMessage: 'No teen accounts found.' })}
-            </p>
-          ) : (
-            <>
-              <div className="form-field">
-                <label htmlFor="claim-teen-select">
-                  {intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'View teen:' })}
-                </label>
-                <select
-                  id="claim-teen-select"
-                  className="crud-input"
-                  value={selectedTeenId ?? teens[0].id}
-                  onChange={(event) => setSelectedTeenId(Number(event.target.value))}
-                >
-                  {teens.map((teen) => (
-                    <option key={teen.id} value={teen.id}>
-                      {teen.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="approval-list">
-                {teenClaimOptions.length === 0 ? (
-                  <p className="approval-empty">
-                    {intl.formatMessage({
-                      id: 'claims.noAvailableChores',
-                      defaultMessage: 'No available chores for this teen.',
-                    })}
-                  </p>
-                ) : (
-                  teenClaimOptions.map((chore) => {
-                    const targetTeenId = selectedTeenId ?? teens[0].id;
-                    const claimBusyKey = `claim-for-teen:${chore.id}:${targetTeenId}`;
-                    const isClaimBusy = busyKey === claimBusyKey;
-
-                    return (
-                      <div key={chore.id} className="approval-card">
-                        <div>
-                          <div className="approval-title">{chore.title}</div>
-                          <div className="approval-meta">
-                            {intl.formatMessage(
-                              { id: 'chore.points.label', defaultMessage: '{points} points' },
-                              { points: chore.pointsValue },
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="approval-btn approve"
-                          disabled={isClaimBusy}
-                          onClick={() => {
-                            void onClaimForTeen(chore.id, targetTeenId);
-                          }}
-                        >
-                          {isClaimBusy
-                            ? '…'
-                            : intl.formatMessage({ id: 'claims.action.claimForTeen', defaultMessage: 'Claim' })}
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </>
-          )}
-        </motion.section>
-      ) : null}
 
       {canManage ? (
         <form className="crud-panel" onSubmit={submitParentForm}>
@@ -493,7 +340,7 @@ export default function Tasks({
                   <div className="task-meta">
                     <span className="task-coins">+{task.pointsValue} 💰</span>
                     {canManage ? (
-                      <span className="task-status available">{intl.formatMessage({ id: 'tasks.status.parentManage', defaultMessage: 'Parent manage' })}</span>
+                      <span className="task-status available">{recurrenceLabel(task, intl)}</span>
                     ) : (
                       <span className={`task-status ${isUnlimited ? 'available' : status ?? 'available'}`}>
                         {statusLabel(isUnlimited ? undefined : status, intl)}
@@ -617,4 +464,25 @@ function statusLabel(status: Claim['status'] | undefined, intl: ReturnType<typeo
   }
 
   return intl.formatMessage({ id: 'tasks.status.available', defaultMessage: 'Available' });
+}
+
+function recurrenceLabel(chore: Chore, intl: ReturnType<typeof useIntl>) {
+  switch (chore.recurrenceType) {
+    case 'daily':
+      return intl.formatMessage({ id: 'recurrence.daily', defaultMessage: 'Daily' });
+    case 'weekly':
+      return intl.formatMessage({ id: 'recurrence.weekly', defaultMessage: 'Weekly' });
+    case 'monthly':
+      return intl.formatMessage({ id: 'recurrence.monthly', defaultMessage: 'Monthly' });
+    case 'custom':
+      return intl.formatMessage(
+        {
+          id: 'recurrence.every',
+          defaultMessage: '{unit, select, weeks {{count, plural, one {Every week} other {Every # weeks}}} months {{count, plural, one {Every month} other {Every # months}}} other {{count, plural, one {Every day} other {Every # days}}}}',
+        },
+        { unit: chore.recurrenceUnit ?? 'days', count: chore.recurrenceInterval ?? 1 },
+      );
+    default:
+      return intl.formatMessage({ id: 'recurrence.none', defaultMessage: 'No limit' });
+  }
 }

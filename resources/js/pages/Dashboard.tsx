@@ -1,12 +1,12 @@
 import { motion } from 'framer-motion'
 import { useIntl } from 'react-intl'
+import SummaryCard from '../components/SummaryCard'
 import type { DashboardProps } from '../type'
 
 export default function Dashboard({
   coins,
   level,
   userName,
-  role,
   pendingClaims,
   availableChores,
   rewardsRedeemed,
@@ -113,9 +113,7 @@ export default function Dashboard({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.5 }}
       >
-        {role === 'teen'
-          ? intl.formatMessage({ id: 'dashboard.banner.teen', defaultMessage: '🎁 Available missions: {count}' }, { count: availableChores })
-          : intl.formatMessage({ id: 'dashboard.banner.parent', defaultMessage: '🧾 Pending requests: {count}' }, { count: pendingClaims })}
+        {intl.formatMessage({ id: 'dashboard.banner.teen', defaultMessage: '🎁 Available missions: {count}' }, { count: availableChores })}
       </motion.div>
 
       <motion.div
@@ -128,23 +126,6 @@ export default function Dashboard({
         <SummaryCard icon="📝" label={intl.formatMessage({ id: 'summary.pendingApprovals', defaultMessage: 'Pending approvals' })} value={pendingClaims} tone="violet" />
         <SummaryCard icon="🎁" label={intl.formatMessage({ id: 'summary.rewardsRedeemed', defaultMessage: 'Rewards redeemed' })} value={rewardsRedeemed} tone="amber" />
       </motion.div>
-    </div>
-  )
-}
-
-type SummaryCardProps = {
-  icon: string
-  label: string
-  value: number
-  tone: 'teal' | 'violet' | 'amber'
-}
-
-function SummaryCard({ icon, label, value, tone }: SummaryCardProps) {
-  return (
-    <div className={`summary-card summary-card-${tone}`}>
-      <div className="summary-card-icon">{icon}</div>
-      <div className="summary-card-value">{value}</div>
-      <div className="summary-card-label">{label}</div>
     </div>
   )
 }

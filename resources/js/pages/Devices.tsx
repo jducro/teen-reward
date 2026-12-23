@@ -4,22 +4,37 @@ import type { Device } from '../type';
 
 type DevicesProps = {
   devices: Device[];
-  isParent: boolean;
   busyKey: string;
-  onRegister: (macAddress: string, name: string) => Promise<unknown>;
-  onUnregister: (deviceId: number) => Promise<unknown>;
-  onApprove: (deviceId: number) => Promise<unknown>;
-  onReject: (deviceId: number) => Promise<unknown>;
-};
+} & (
+  | {
+    isParent: false;
+    onRegister: (macAddress: string, name: string) => Promise<unknown>;
+    onUnregister: (deviceId: number) => Promise<unknown>;
+  }
+  | {
+    isParent: true;
+    /** `devices` only holds the ones waiting for a decision. */
+    pendingOnly?: boolean;
+    onApprove: (deviceId: number) => Promise<unknown>;
+    onReject: (deviceId: number) => Promise<unknown>;
+  }
+);
 
-export default function Devices({ devices, isParent, busyKey, onRegister, onUnregister, onApprove, onReject }: DevicesProps) {
+export default function Devices(props: DevicesProps) {
+  const { devices, busyKey, isParent } = props;
   const intl = useIntl();
+  const pendingOnly = props.isParent && props.pendingOnly === true;
   const [macAddress, setMacAddress] = useState('');
   const [name, setName] = useState('');
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const succeeded = await onRegister(macAddress.trim(), name.trim());
+
+    if (props.isParent) {
+      return;
+    }
+
+    const succeeded = await props.onRegister(macAddress.trim(), name.trim());
     if (succeeded) {
       setMacAddress('');
       setName('');
@@ -29,7 +44,9 @@ export default function Devices({ devices, isParent, busyKey, onRegister, onUnre
   return (
     <div className="activity-page">
       <section className="activity-panel">
-        <h2 className="activity-title">📱 {intl.formatMessage({ id: 'devices.title', defaultMessage: 'Devices' })}</h2>
+        <h2 className="activity-title">📱 {pendingOnly
+          ? intl.formatMessage({ id: 'devices.pendingTitle', defaultMessage: 'Devices to approve' })
+          : intl.formatMessage({ id: 'devices.title', defaultMessage: 'Devices' })}</h2>
         {!isParent && (
           <>
             <p>{intl.formatMessage({ id: 'devices.instructions', defaultMessage: 'Register a device to request direct Wi-Fi access. Use the MAC address for this Wi-Fi network and turn off private or randomized MAC addresses for it.' })}</p>
@@ -50,25 +67,25 @@ export default function Devices({ devices, isParent, busyKey, onRegister, onUnre
         )}
 
         {devices.length === 0 ? (
-          <p className="activity-empty">{intl.formatMessage({ id: isParent ? 'devices.noPending' : 'devices.empty', defaultMessage: isParent ? 'No devices are waiting for approval.' : 'No registered devices yet.' })}</p>
+          <p className="activity-empty">{intl.formatMessage({ id: pendingOnly ? 'devices.noPending' : 'devices.empty', defaultMessage: pendingOnly ? 'No devices are waiting for approval.' : 'No registered devices yet.' })}</p>
         ) : (
           <div className="activity-list">
             {devices.map((device) => (
-              <article className="activity-card" key={device.id}>
+              <article className="activity-card device-card" key={device.id}>
                 <div>
                   <div className="activity-name">{device.name || intl.formatMessage({ id: 'devices.unnamed', defaultMessage: 'Device' })}</div>
                   <div className="activity-meta">{device.user ? `${device.user.name} · ` : ''}<code>{device.macAddress}</code></div>
-                  {!isParent && <div className={`activity-status ${device.status === 'pending_approval' ? 'pending' : device.status}`}>{intl.formatMessage({ id: `devices.status.${device.status}`, defaultMessage: device.status.replaceAll('_', ' ') })}</div>}
+                  {!pendingOnly && <div className={`activity-status device-status ${device.status === 'pending_approval' ? 'pending' : device.status}`}>{intl.formatMessage({ id: `devices.status.${device.status}`, defaultMessage: device.status.replaceAll('_', ' ') })}</div>}
                 </div>
-                {isParent ? (
+                {props.isParent ? (device.status === 'pending_approval' ? (
                   <div className="crud-actions">
-                    <button className="crud-submit-btn" disabled={busyKey === `device:approve:${device.id}`} onClick={() => void onApprove(device.id)}>{intl.formatMessage({ id: 'devices.approve', defaultMessage: 'Approve' })}</button>
-                    <button className="crud-delete-btn" disabled={busyKey === `device:reject:${device.id}`} onClick={() => void onReject(device.id)}>{intl.formatMessage({ id: 'devices.reject', defaultMessage: 'Reject' })}</button>
+                    <button className="crud-submit-btn" disabled={busyKey === `device:approve:${device.id}`} onClick={() => void props.onApprove(device.id)}>{intl.formatMessage({ id: 'devices.approve', defaultMessage: 'Approve' })}</button>
+                    <button className="crud-delete-btn" disabled={busyKey === `device:reject:${device.id}`} onClick={() => void props.onReject(device.id)}>{intl.formatMessage({ id: 'devices.reject', defaultMessage: 'Reject' })}</button>
                   </div>
-                ) : (
+                ) : null) : (
                   <button className="crud-delete-btn" disabled={busyKey === `device:delete:${device.id}`} onClick={() => {
                     if (window.confirm(intl.formatMessage({ id: 'devices.confirmRemove', defaultMessage: 'Unregister this device and revoke its Wi-Fi access?' }))) {
-                      void onUnregister(device.id);
+                      void props.onUnregister(device.id);
                     }
                   }}>{intl.formatMessage({ id: 'devices.unregister', defaultMessage: 'Unregister' })}</button>
                 )}
