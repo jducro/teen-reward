@@ -32,4 +32,12 @@
 
     --radius-panel: 20px;
     --shadow-panel: 0 4px 20px rgb(0 0 0 / 0.06);
+
+    --animate-pulse-soft: pulse-soft 2s infinite;
+
+    @keyframes pulse-soft {
+        50% {
+            transform: scale(1.02);
+        }
+    }
 }
