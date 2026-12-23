@@ -3,16 +3,24 @@ import type { FormEvent, ReactNode } from 'react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Login from '../pages/Login';
+import { INITIAL_AUTH_FORM } from '../spa/utils';
 
-const { mockVerify } = vi.hoisted(() => ({ mockVerify: vi.fn() }));
+const { mockVerify, mockUsePasskeyVerify } = vi.hoisted(() => ({
+    mockVerify: vi.fn(),
+    mockUsePasskeyVerify: vi.fn(),
+}));
 
 vi.mock('@laravel/passkeys/react', () => ({
-    usePasskeyVerify: () => ({
-        verify: mockVerify,
-        isLoading: false,
-        error: null,
-        isSupported: true,
-    }),
+    usePasskeyVerify: (options: unknown) => {
+        mockUsePasskeyVerify(options);
+
+        return {
+            verify: mockVerify,
+            isLoading: false,
+            error: null,
+            isSupported: true,
+        };
+    },
 }));
 
 vi.mock('framer-motion', async () => {
@@ -50,9 +58,11 @@ vi.mock('framer-motion', async () => {
 function renderLogin({
     busy = false,
     error = '',
+    remember = INITIAL_AUTH_FORM.remember,
 }: {
     busy?: boolean;
     error?: string;
+    remember?: boolean;
 } = {}) {
     const onChange = vi.fn();
     const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => {
@@ -62,7 +72,7 @@ function renderLogin({
     render(
         <IntlProvider locale="en" messages={{}}>
             <Login
-                authForm={{ email: '', password: '' }}
+                authForm={{ ...INITIAL_AUTH_FORM, remember }}
                 busy={busy}
                 error={error}
                 onChange={onChange}
@@ -98,6 +108,23 @@ describe('Login', () => {
 
         expect(onChange).toHaveBeenNthCalledWith(1, 'email', 'teen@example.com');
         expect(onChange).toHaveBeenNthCalledWith(2, 'password', 'password');
+    });
+
+    it('stays signed in by default and lets the user opt out', () => {
+        const { onChange } = renderLogin();
+        const checkbox = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Stay signed in' });
+
+        expect(checkbox.checked).toBe(true);
+
+        fireEvent.click(checkbox);
+
+        expect(onChange).toHaveBeenCalledWith('remember', false);
+    });
+
+    it.each([true, false])('passes the stay signed in choice (%s) to passkey authentication', (remember) => {
+        renderLogin({ remember });
+
+        expect(mockUsePasskeyVerify).toHaveBeenLastCalledWith(expect.objectContaining({ remember }));
     });
 
     it('submits the form through the provided callback', () => {

@@ -147,13 +147,14 @@ export type RedeemResult = {
 export type AuthForm = {
     email: string;
     password: string;
+    remember: boolean;
 };
 
 export type LoginProps = {
     authForm: AuthForm;
     busy: boolean;
     error: string;
-    onChange: (field: keyof AuthForm, value: string) => void;
+    onChange: <Field extends keyof AuthForm>(field: Field, value: AuthForm[Field]) => void;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 

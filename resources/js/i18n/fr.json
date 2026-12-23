@@ -27,6 +27,7 @@
     "auth.label.email": "E-mail",
     "auth.label.password": "Mot de passe",
     "auth.label.passwordConfirmation": "Confirmer le mot de passe",
+    "auth.label.remember": "Rester connecté",
     "auth.action.login": "Se connecter",
     "auth.action.register": "Créer un compte",
     "auth.action.logout": "Se déconnecter",
