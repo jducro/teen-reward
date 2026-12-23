@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
+import AlertBanner from '../components/AlertBanner';
 import Navbar from '../components/Navbar';
 import type { SpaAppState } from '../hooks/useSpaAppState';
 import Dashboard from './Dashboard';
@@ -30,9 +31,11 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
     return (
         <>
             {(app.notice || app.panelError) && (
-                <div className={`app-alert ${app.panelError ? 'error' : 'success'}`}>
-                    {app.panelError || app.notice}
-                </div>
+                <AlertBanner
+                    message={app.panelError || app.notice}
+                    variant={app.panelError ? 'error' : 'success'}
+                    onDismiss={app.dismissAlert}
+                />
             )}
 
             <div className="app-actions">

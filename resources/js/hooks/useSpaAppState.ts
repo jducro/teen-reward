@@ -40,6 +40,11 @@ export function useSpaAppState() {
         void refresh();
     }, [refresh]);
 
+    const dismissAlert = useCallback(() => {
+        setNotice('');
+        setPanelError('');
+    }, []);
+
     const user = payload.user;
     const isTeen = user?.role === 'teen';
     const isParent = user?.role === 'parent';
@@ -93,6 +98,7 @@ export function useSpaAppState() {
         busyKey,
         notice,
         panelError,
+        dismissAlert,
         payload,
         user,
         isTeen,
