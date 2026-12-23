@@ -186,3 +186,13 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - To filter on a particular test name: `vendor/bin/sail artisan test --compact --filter=testName` (recommended after making a change to a related file).
 
 </laravel-boost-guidelines>
+
+## Session Cleanup
+
+Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive:
+
+- switch back to `main` and `git pull --rebase`;
+- delete the session's merged local branches and remove its worktrees;
+- stop the servers it started.
+
+Only remove what the session created, after checking it is merged and has no uncommitted work. Otherwise, report it instead of deleting it.

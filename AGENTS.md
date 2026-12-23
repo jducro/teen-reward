@@ -175,6 +175,16 @@ This file should be updated as the MVP evolves, especially if the UniFi integrat
 ## Engineering Guardrail
 - Every new feature should include unit tests as part of the same change set (React behavior with frontend unit tests, backend behavior with PHPUnit tests).
 
+## Session Cleanup
+
+Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive:
+
+- switch back to `main` and `git pull --rebase`;
+- delete the session's merged local branches and remove its worktrees;
+- stop the servers it started.
+
+Only remove what the session created, after checking it is merged and has no uncommitted work. Otherwise, report it instead of deleting it.
+
 ===
 
 <laravel-boost-guidelines>
