@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IntlProvider } from 'react-intl';
 import Devices from '../pages/Devices';
@@ -62,5 +62,68 @@ describe('Devices', () => {
         expect(screen.getByText('active')).toBeTruthy();
         expect(screen.getByText('rejected')).toBeTruthy();
         expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(1);
+    });
+
+    it.each([
+        [true, ''],
+        [false, 'Phone'],
+    ])('clears the registration form only when the request succeeds (%s)', async (succeeded, expectedName) => {
+        const onRegister = vi.fn().mockResolvedValue(succeeded);
+        render(
+            <IntlProvider locale="en">
+                <Devices devices={[]} isParent={false} busyKey="" onRegister={onRegister} onUnregister={vi.fn()} />
+            </IntlProvider>,
+        );
+        const name = screen.getByLabelText<HTMLInputElement>('Device name');
+
+        fireEvent.change(name, { target: { value: 'Phone' } });
+        fireEvent.change(screen.getByLabelText('MAC address'), { target: { value: 'aa:bb:cc:dd:ee:ff' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Request registration' }));
+
+        await waitFor(() => expect(onRegister).toHaveBeenCalled());
+        await waitFor(() => expect(name.value).toBe(expectedName));
+    });
+
+    it('lets a parent reject a pending device', () => {
+        const onReject = vi.fn();
+        render(
+            <IntlProvider locale="en">
+                <Devices
+                    devices={[{ id: 4, macAddress: 'aa:bb:cc:dd:ee:ff', name: 'Phone', status: 'pending_approval', createdAt: null }]}
+                    isParent
+                    busyKey=""
+                    onApprove={vi.fn()}
+                    onReject={onReject}
+                />
+            </IntlProvider>,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+
+        expect(onReject).toHaveBeenCalledWith(4);
+    });
+
+    it('unregisters a teen device only once confirmed', () => {
+        const onUnregister = vi.fn();
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+        render(
+            <IntlProvider locale="en">
+                <Devices
+                    devices={[{ id: 7, macAddress: 'aa:bb:cc:dd:ee:ff', name: 'Phone', status: 'active', createdAt: null }]}
+                    isParent={false}
+                    busyKey=""
+                    onRegister={vi.fn()}
+                    onUnregister={onUnregister}
+                />
+            </IntlProvider>,
+        );
+        const button = screen.getByRole('button', { name: 'Unregister' });
+
+        fireEvent.click(button);
+        expect(onUnregister).not.toHaveBeenCalled();
+
+        fireEvent.click(button);
+        expect(onUnregister).toHaveBeenCalledWith(7);
+        confirm.mockRestore();
     });
 });
