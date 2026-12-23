@@ -6,6 +6,7 @@ import type { LoginProps } from '../type';
 export default function Login({ authForm, busy, error, onChange, onSubmit }: LoginProps) {
     const intl = useIntl();
     const passkey = usePasskeyVerify({
+        remember: authForm.remember,
         onSuccess: (response) => {
             if (response.redirect) {
                 window.location.assign(response.redirect);
@@ -65,6 +66,15 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                                 required
                             />
                         </div>
+                        <label className="flex cursor-pointer items-center justify-center gap-2 py-1 text-sm font-bold text-white">
+                            <input
+                                type="checkbox"
+                                checked={authForm.remember}
+                                onChange={(event) => onChange('remember', event.target.checked)}
+                                className="m-0 size-5 shrink-0 cursor-pointer accent-brand-strong"
+                            />
+                            {intl.formatMessage({ id: 'auth.label.remember', defaultMessage: 'Stay signed in' })}
+                        </label>
                         <button type="submit" className="primary-btn login-btn" disabled={busy}>
                             {busy
                                 ? intl.formatMessage({ id: 'login.signingIn', defaultMessage: 'Signing in…' })

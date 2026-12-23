@@ -63,7 +63,7 @@ export function useAuthState({
         });
     }, [refresh, setBusyKey, setNotice, setPage, setPanelError]);
 
-    const updateAuthForm = useCallback((field: keyof AuthForm, value: string) => {
+    const updateAuthForm = useCallback(<Field extends keyof AuthForm>(field: Field, value: AuthForm[Field]) => {
         setAuthForm((current) => ({ ...current, [field]: value }));
     }, []);
 
