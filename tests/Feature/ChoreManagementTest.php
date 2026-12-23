@@ -53,7 +53,7 @@ class ChoreManagementTest extends TestCase
             ->deleteJson("/api/chores/{$chore->id}")
             ->assertOk();
 
-        $this->assertDatabaseMissing('chores', ['id' => $chore->id]);
+        $this->assertSoftDeleted($chore);
     }
 
     public function test_teen_cannot_access_chore_management(): void

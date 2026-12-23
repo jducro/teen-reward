@@ -5,6 +5,7 @@ return [
         'account_created' => 'Compte créé.',
         'logged_in' => 'Connecté.',
         'logged_out' => 'Déconnecté.',
+        'registration_closed' => 'L\'inscription est fermée. Demandez à un parent de créer votre compte.',
     ],
     'passkeys' => [
         'confirmed' => 'Mot de passe confirmé.',
@@ -34,6 +35,7 @@ return [
         'not_enough_points' => 'Vous n\'avez pas assez de points.',
         'redeemed' => 'Récompense échangée.',
         'redeemed_with_voucher' => 'Récompense échangée. Bon : :voucher',
+        'voucher_failed' => 'Le bon Wi-Fi n\'a pas pu être généré. Tes points t\'ont été rendus, réessaie plus tard.',
         'use_portal' => 'Connecte-toi au Wi-Fi invité et choisis ta récompense depuis le portail.',
     ],
     'teen' => [

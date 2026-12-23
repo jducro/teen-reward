@@ -240,4 +240,15 @@ class DeviceRegistrationTest extends TestCase
             'status' => 'pending_approval',
         ]);
     }
+
+    public function test_teen_can_register_a_device_without_a_name(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+
+        $this->actingAs($teen)
+            ->postJson('/api/devices', ['mac_address' => 'aa:bb:cc:dd:ee:99'])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('user_devices', ['mac_address' => 'aa:bb:cc:dd:ee:99', 'name' => null]);
+    }
 }

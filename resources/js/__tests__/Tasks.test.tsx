@@ -12,12 +12,13 @@ const chores: Chore[] = [
     { id: 2, title: 'Big mission', description: null, pointsValue: 5, category: 'big', emoji: '🧹' },
 ];
 
-function renderTasks(canManage = false, locale = 'en', messages: Record<string, string> = {}) {
+function renderTasks(canManage = false, locale = 'en', messages: Record<string, string> = {}, tasks: Chore[] = chores) {
     const onCreate = vi.fn().mockResolvedValue(true);
+    const onDelete = vi.fn().mockResolvedValue(true);
     render(
         <IntlProvider locale={locale} messages={messages}>
             <Tasks
-                chores={chores}
+                chores={tasks}
                 claims={[]}
                 coins={0}
                 busyKey=""
@@ -30,12 +31,12 @@ function renderTasks(canManage = false, locale = 'en', messages: Record<string, 
                 onRejectClaim={vi.fn().mockResolvedValue(true)}
                 onCreate={onCreate}
                 onUpdate={vi.fn().mockResolvedValue(true)}
-                onDelete={vi.fn().mockResolvedValue(true)}
+                onDelete={onDelete}
             />
         </IntlProvider>,
     );
 
-    return { onCreate };
+    return { onCreate, onDelete };
 }
 
 describe('Tasks categories', () => {
@@ -78,5 +79,32 @@ describe('Tasks categories', () => {
 
         expect(screen.getByRole('option', { name: 'Sans limite' })).toBeTruthy();
         expect(screen.getByText(frenchMessages['tasks.form.recurrenceHelp'])).toBeTruthy();
+    });
+});
+
+describe('Tasks availability', () => {
+    it.each([
+        ['pending', true],
+        ['approved', true],
+        ['rejected', true],
+        [null, false],
+    ] as const)('uses the current period status %s to disable the claim button', (currentClaimStatus, disabled) => {
+        renderTasks(false, 'en', {}, [{ ...chores[0], recurrenceType: 'daily', currentClaimStatus }]);
+
+        const button = screen.getByRole('button', { name: /^[✓⏳]$/ }) as HTMLButtonElement;
+        expect(button.disabled).toBe(disabled);
+    });
+
+    it('asks for confirmation before deleting a mission', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const { onDelete } = renderTasks(true, 'en', {}, [chores[0]]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        expect(onDelete).not.toHaveBeenCalled();
+
+        confirm.mockReturnValue(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        expect(onDelete).toHaveBeenCalledWith(1);
+        confirm.mockRestore();
     });
 });

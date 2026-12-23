@@ -86,6 +86,7 @@ class AppBootstrapController extends Controller
             }
         }
 
+        $now = Carbon::now();
         $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
 
         return response()->json([
@@ -105,7 +106,7 @@ class AppBootstrapController extends Controller
             'stats' => [
                 'availableChores' => $chores->count(),
                 'pendingClaims' => $claims->where('status', 'pending')->count(),
-                'rewardsRedeemed' => $redemptions->count(),
+                'rewardsRedeemed' => $redemptions->where('status', 'fulfilled')->count(),
             ],
             'teens' => $teens->map(fn (User $teen) => [
                 'id' => $teen->id,
@@ -150,6 +151,9 @@ class AppBootstrapController extends Controller
                 'recurrenceInterval' => $chore->recurrence_interval,
                 'recurrenceUnit' => $chore->recurrence_unit,
                 'active' => (bool) $chore->active,
+                'currentClaimStatus' => $user->role === 'teen'
+                    ? $claimService->currentClaimStatus($chore, $claims, $now)
+                    : null,
                 'createdAt' => optional($chore->created_at)->toIso8601String(),
             ])->values(),
             'claims' => $claims->map(fn (ChoreClaim $claim) => [
