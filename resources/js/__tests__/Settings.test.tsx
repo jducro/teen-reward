@@ -98,3 +98,24 @@ it('offers the UniFi test to parents only', () => {
 
     expect(props.onTestUniFiConnection).toHaveBeenCalledOnce();
 });
+
+it.each([
+    ['profile:update', 'Save profile'],
+    ['profile:password', 'Update password'],
+    ['passkey:register', 'Add passkey'],
+    ['passkey:delete:3', 'Remove'],
+    ['profile:delete', 'Delete account'],
+    ['unifi:test-connection', 'Test UniFi connection'],
+])('disables only the button of the running action (%s)', (busyKey, name) => {
+    renderSettings({
+        busyKey,
+        isParent: true,
+        passkeyName: 'Phone',
+        passkeyPassword: 'old-secret',
+        passkeys: [{ id: 3, name: 'Laptop' }] as ComponentProps<typeof Settings>['passkeys'],
+    });
+
+    const disabled = screen.getAllByRole<HTMLButtonElement>('button').filter((button) => button.disabled);
+
+    expect(disabled.map((button) => button.textContent)).toEqual([name]);
+});

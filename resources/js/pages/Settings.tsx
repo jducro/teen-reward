@@ -91,27 +91,27 @@ export default function Settings({
       <Panel title={intl.formatMessage({ id: 'account.passkeys.title', defaultMessage: 'Face ID and passkeys' })}>
         <p>{intl.formatMessage({ id: 'account.passkeys.description', defaultMessage: 'Add a passkey to sign in with Face ID on this device. Keep your password as a fallback.' })}</p>
         {!passkeySupported ? <p className="text-sm text-muted">{intl.formatMessage({ id: 'account.passkeys.secureContextRequired', defaultMessage: 'Passkeys require a supported browser and a secure HTTPS connection.' })}</p> : null}
-          <TextField
-            id="passkey-name"
-            label={intl.formatMessage({ id: 'account.passkeys.name', defaultMessage: 'Device name' })}
-            value={passkeyName}
-            onChange={(event) => onChangePasskeyName(event.target.value)}
-          />
-          <TextField
-            id="passkey-current-password"
-            label={intl.formatMessage({ id: 'account.passkeys.password', defaultMessage: 'Confirm your current password' })}
-            type="password"
-            autoComplete="current-password"
-            value={passkeyPassword}
-            onChange={(event) => onChangePasskeyPassword(event.target.value)}
-          />
+        <TextField
+          id="passkey-name"
+          label={intl.formatMessage({ id: 'account.passkeys.name', defaultMessage: 'Device name' })}
+          value={passkeyName}
+          onChange={(event) => onChangePasskeyName(event.target.value)}
+        />
+        <TextField
+          id="passkey-current-password"
+          label={intl.formatMessage({ id: 'account.passkeys.password', defaultMessage: 'Confirm your current password' })}
+          type="password"
+          autoComplete="current-password"
+          value={passkeyPassword}
+          onChange={(event) => onChangePasskeyPassword(event.target.value)}
+        />
         <Button className="justify-self-start" disabled={!passkeySupported || busyKey === 'passkey:register' || !passkeyName.trim() || !passkeyPassword} onClick={() => void onRegisterPasskey()}>
           {intl.formatMessage({ id: 'account.passkeys.add', defaultMessage: 'Add passkey' })}
         </Button>
         {passkeys.map((passkey) => (
           <div className="flex items-center justify-between gap-3" key={passkey.id}>
-            <span className="min-w-0 break-words">{passkey.name}</span>
-            <Button variant="danger" disabled={busyKey === `passkey:delete:${passkey.id}`} onClick={() => void onDeletePasskey(passkey.id)}>
+            <span className="min-w-0 wrap-anywhere">{passkey.name}</span>
+            <Button variant="danger" className="shrink-0" disabled={busyKey === `passkey:delete:${passkey.id}`} onClick={() => void onDeletePasskey(passkey.id)}>
               {intl.formatMessage({ id: 'account.passkeys.remove', defaultMessage: 'Remove' })}
             </Button>
           </div>
