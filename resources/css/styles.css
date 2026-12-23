@@ -1206,6 +1206,18 @@ button.summary-card {
   gap: 12px;
 }
 
+.teen-ban {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.teen-ban-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .teen-card {
   background: white;
   border-radius: 20px;
