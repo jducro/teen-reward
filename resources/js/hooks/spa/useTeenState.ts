@@ -91,7 +91,7 @@ export function useTeenState({
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
     const cancelBan = useCallback(async (teenId: number, banId: number) => {
-        await runSpaAction({
+        return runSpaAction({
             busyKey: `teen:ban:${teenId}`,
             setBusyKey,
             setPanelError,
@@ -100,6 +100,7 @@ export function useTeenState({
                 const response = (await request(`/api/teens/${teenId}/ban/${banId}`, { method: 'DELETE' })) as ApiSuccessPayload;
                 setNotice(response.message ?? '');
                 await refresh();
+                return true;
             },
         });
     }, [refresh, setBusyKey, setNotice, setPanelError]);
