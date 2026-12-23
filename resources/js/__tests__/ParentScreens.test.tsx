@@ -83,3 +83,26 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
     expect(handlers.onClaimForTeen).toHaveBeenCalledWith(9, 2);
     expect(screen.queryByText('Old tablet')).toBeNull();
 });
+
+it('leads from each parent summary card to its screen', () => {
+    const onNavigate = renderDashboard();
+
+    fireEvent.click(screen.getByRole('button', { name: /Missions/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Teens/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Rewards redeemed/ }));
+
+    expect(onNavigate.mock.calls).toEqual([['tasks'], ['teens'], ['activity']]);
+});
+
+it('flags the teens who are banned now or later', () => {
+    const ban = { id: 1, startsAt: '', endsAt: '', startsAtIso: '', endsAtIso: '', timeZone: 'UTC', revokeStatus: null };
+    renderDashboard({
+        teens: [
+            { ...teens[0], ban: { ...ban, active: true } },
+            { ...teens[1], ban: { ...ban, active: false } },
+        ],
+    });
+
+    expect(screen.getByText(/Ban in effect/)).toBeTruthy();
+    expect(screen.getByText(/Ban scheduled/)).toBeTruthy();
+});
