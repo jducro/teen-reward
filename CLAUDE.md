@@ -186,3 +186,17 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - To filter on a particular test name: `vendor/bin/sail artisan test --compact --filter=testName` (recommended after making a change to a related file).
 
 </laravel-boost-guidelines>
+
+## Session Cleanup
+
+Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive.
+
+1. Take inventory before changing anything:
+    - list the worktrees (`git worktree list --porcelain`) and check `git status` in each one the session created;
+    - check that each of the session's local branches is merged;
+    - identify the servers the session actually started, by task or process id.
+2. Stop those servers. Never stop one that another session or the user started.
+3. Remove the session's worktrees that are clean, merged and not in use. Never use `git worktree remove --force`.
+4. Switch back to `main`, `git pull --rebase`, and delete the session's merged local branches.
+
+If something is uncommitted, unmerged, still in use or of uncertain ownership, leave it and report it.
