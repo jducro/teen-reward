@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 
 export type Role = 'parent' | 'teen';
-export type AppPage = 'home' | 'tasks' | 'shop' | 'teens' | 'devices' | 'settings' | 'activity';
+export type AppPage = 'home' | 'approvals' | 'tasks' | 'shop' | 'teens' | 'devices' | 'settings' | 'activity';
 
 export type Device = {
     id: number;
@@ -164,10 +164,31 @@ export type DashboardProps = {
     coins: number;
     level: number;
     userName: string;
-    role: Role;
     pendingClaims: number;
     availableChores: number;
     rewardsRedeemed: number;
+};
+
+export type ParentDashboardProps = {
+    userName: string;
+    teens: Teen[];
+    pendingActionCount: number;
+    availableChores: number;
+    rewardsRedeemed: number;
+    onNavigate: (page: AppPage) => void;
+};
+
+export type ApprovalsProps = {
+    claims: Claim[];
+    devices: Device[];
+    busyKey: string;
+    teens: Teen[];
+    availableChoresByTeen?: Record<number, Chore[]>;
+    onClaimForTeen: (choreId: number, teenId: number) => Promise<boolean>;
+    onApproveClaim: (claimId: number) => Promise<boolean>;
+    onRejectClaim: (claimId: number) => Promise<boolean>;
+    onApproveDevice: (deviceId: number) => Promise<unknown>;
+    onRejectDevice: (deviceId: number) => Promise<unknown>;
 };
 
 export type SettingsProps = {
@@ -206,17 +227,11 @@ export type ActivityProps = {
 
 export type TasksProps = {
     chores: Chore[];
-    claims: Claim[];
     coins: number;
     busyKey: string;
     canClaim: boolean;
     canManage: boolean;
-    teens: Teen[];
-    availableChoresByTeen?: Record<number, Chore[]>;
     onClaim: (choreId: number) => Promise<boolean>;
-    onClaimForTeen: (choreId: number, teenId: number) => Promise<boolean>;
-    onApproveClaim: (claimId: number) => Promise<boolean>;
-    onRejectClaim: (claimId: number) => Promise<boolean>;
     onCreate: (input: ChoreDraft) => Promise<boolean>;
     onUpdate: (choreId: number, input: ChoreDraft) => Promise<boolean>;
     onDelete: (choreId: number) => Promise<boolean>;

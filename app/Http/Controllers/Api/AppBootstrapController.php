@@ -62,7 +62,7 @@ class AppBootstrapController extends Controller
 
         /** @var Collection<int, UserDevice> $devices */
         $devices = UserDevice::query()
-            ->when($user->role === 'parent', fn ($query) => $query->where('status', 'pending_approval')->with('user'))
+            ->when($user->role === 'parent', fn ($query) => $query->with('user'))
             ->when($user->role === 'teen', fn ($query) => $query->where('user_id', $user->id))
             ->orderByDesc('created_at')
             ->orderByDesc('id')

@@ -19,6 +19,7 @@ describe('Navbar', () => {
 
         expect(screen.getByRole('button', { name: 'To review, 4 items to review' })).toBeTruthy();
         expect(screen.getByText('4')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Tasks' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Devices' })).toBeNull();
     });
 
@@ -27,5 +28,6 @@ describe('Navbar', () => {
 
         expect(screen.getByRole('button', { name: 'Devices' })).toBeTruthy();
         expect(screen.queryByText('3')).toBeNull();
+        expect(screen.queryByRole('button', { name: /To review/ })).toBeNull();
     });
 });
