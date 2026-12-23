@@ -177,13 +177,17 @@ This file should be updated as the MVP evolves, especially if the UniFi integrat
 
 ## Session Cleanup
 
-Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive:
+Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive.
 
-- switch back to `main` and `git pull --rebase`;
-- delete the session's merged local branches and remove its worktrees;
-- stop the servers it started.
+1. Take inventory before changing anything:
+    - list the worktrees (`git worktree list --porcelain`) and check `git status` in each one the session created;
+    - check that each of the session's local branches is merged;
+    - identify the servers the session actually started, by task or process id.
+2. Stop those servers. Never stop one that another session or the user started.
+3. Remove the session's worktrees that are clean, merged and not in use. Never use `git worktree remove --force`.
+4. Switch back to `main`, `git pull --rebase`, and delete the session's merged local branches.
 
-Only remove what the session created, after checking it is merged and has no uncommitted work. Otherwise, report it instead of deleting it.
+If something is uncommitted, unmerged, still in use or of uncertain ownership, leave it and report it.
 
 ===
 
