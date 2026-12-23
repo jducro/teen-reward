@@ -45,7 +45,7 @@ class DeviceController extends Controller
             $device = UserDevice::create([
                 'user_id' => $user->id,
                 'mac_address' => $normalizedMac,
-                'name' => $data['name'],
+                'name' => $data['name'] ?? null,
                 'bandwidth_limit' => $data['bandwidth_limit'] ?? null,
                 'status' => 'pending_approval',
                 'authorized_at' => null,

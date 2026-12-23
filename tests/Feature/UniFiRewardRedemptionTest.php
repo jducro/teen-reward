@@ -76,24 +76,20 @@ class UniFiRewardRedemptionTest extends TestCase
             }
         });
 
-        $response = $this->actingAs($teen)
+        $this->actingAs($teen)
             ->postJson("/api/rewards/{$reward->id}/redeem")
-            ->assertCreated();
+            ->assertServiceUnavailable()
+            ->assertJsonPath('message', __('messages.reward.voucher_failed'))
+            ->assertJsonMissingPath('voucherCode');
 
-        // Verify response contains fallback voucher code
-        $response->assertJsonStructure([
-            'message',
-            'voucherCode',
-        ]);
+        $this->assertEquals(100, $teen->fresh()->points_balance);
 
-        // Verify points were NOT refunded (fallback voucher means success)
-        $this->assertEquals(50, $teen->fresh()->points_balance);
-
-        // Verify RewardRedemption has fallback status (not failed)
         $this->assertDatabaseHas('reward_redemptions', [
             'user_id' => $teen->id,
             'reward_id' => $reward->id,
-            'unifi_sync_status' => 'fallback',
+            'status' => 'failed',
+            'voucher_code' => null,
+            'unifi_sync_status' => 'failed',
         ]);
 
         // Verify UniFiSyncLog records the failure

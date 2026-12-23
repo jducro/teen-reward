@@ -72,22 +72,6 @@ export default function Tasks({
     recurrenceUnit: 'days',
   });
 
-  const latestClaimByChore = useMemo(() => {
-    const claimMap = new Map<number, Claim['status']>();
-
-    for (const claim of claims) {
-      const choreId = claim.chore?.id;
-
-      if (!choreId || claimMap.has(choreId)) {
-        continue;
-      }
-
-      claimMap.set(choreId, claim.status);
-    }
-
-    return claimMap;
-  }, [claims]);
-
   const filtered = useMemo(
     () => (filter === 'all' ? chores : chores.filter((task) => task.category === filter)),
     [chores, filter],
@@ -179,6 +163,10 @@ export default function Tasks({
   }
 
   async function removeTask(choreId: number) {
+    if (!window.confirm(intl.formatMessage({ id: 'tasks.confirmDelete', defaultMessage: 'Delete this mission? Its history will be kept.' }))) {
+      return;
+    }
+
     const success = await onDelete(choreId);
 
     if (success && editingId === choreId) {
@@ -474,10 +462,10 @@ export default function Tasks({
       <div className="task-list">
         <AnimatePresence>
           {filtered.map((task, i) => {
-            const status = latestClaimByChore.get(task.id);
+            const status = task.currentClaimStatus ?? undefined;
             const isClaimBusy = busyKey === `claim:${task.id}`;
             const isUnlimited = task.recurrenceType === 'none';
-            const isDone = !isUnlimited && (status === 'pending' || status === 'approved');
+            const isDone = !isUnlimited && status !== undefined;
             const claimDisabled = !canClaim || isDone || isClaimBusy;
             const isUpdateBusy = busyKey === `chore:update:${task.id}`;
             const isDeleteBusy = busyKey === `chore:delete:${task.id}`;

@@ -209,4 +209,67 @@ class MvpFlowTest extends TestCase
             ])
             ->assertUnprocessable();
     }
+
+    public function test_a_claim_awards_its_points_only_once(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 0]);
+        $chore = Chore::factory()->create(['points_value' => 15, 'created_by' => $parent->id]);
+        $claim = ChoreClaim::query()->create([
+            'chore_id' => $chore->id,
+            'user_id' => $teen->id,
+            'period_start' => now()->startOfWeek()->toDateString(),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($parent)->postJson("/api/claims/{$claim->id}/approve")->assertOk();
+        $this->actingAs($parent)->postJson("/api/claims/{$claim->id}/approve")->assertUnprocessable();
+        $this->actingAs($parent)->postJson("/api/claims/{$claim->id}/reject")->assertUnprocessable();
+
+        $this->assertSame(15, $teen->fresh()->points_balance);
+        $this->assertSame('approved', $claim->fresh()->status);
+    }
+
+    public function test_a_daily_chore_becomes_available_to_the_teen_again_the_next_day(): void
+    {
+        $this->travelTo('2026-12-22 12:00:00');
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen']);
+        $chore = Chore::factory()->create(['recurrence_type' => 'daily', 'created_by' => $parent->id]);
+
+        $this->actingAs($teen)->postJson("/api/chores/{$chore->id}/claim")->assertCreated();
+        $this->getJson('/api/bootstrap')->assertJsonPath('chores.0.currentClaimStatus', 'pending');
+
+        $this->actingAs($parent)->postJson('/api/claims/'.ChoreClaim::query()->value('id').'/approve')->assertOk();
+        $this->actingAs($teen->fresh())->getJson('/api/bootstrap')->assertJsonPath('chores.0.currentClaimStatus', 'approved');
+
+        $this->travelTo('2026-12-23 12:00:00');
+
+        $this->getJson('/api/bootstrap')->assertJsonPath('chores.0.currentClaimStatus', null);
+        $this->postJson("/api/chores/{$chore->id}/claim")->assertCreated();
+    }
+
+    public function test_deleting_a_chore_or_reward_keeps_the_history(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        $chore = Chore::factory()->create(['title' => 'Wash dishes', 'created_by' => $parent->id]);
+        $reward = Reward::factory()->physical()->create(['name' => 'Movie night']);
+
+        $this->actingAs($teen)->postJson("/api/chores/{$chore->id}/claim")->assertCreated();
+        $this->postJson("/api/rewards/{$reward->id}/redeem")->assertCreated();
+
+        $this->actingAs($parent)->deleteJson("/api/chores/{$chore->id}")->assertOk();
+        $this->deleteJson("/api/rewards/{$reward->id}")->assertOk();
+
+        $this->getJson('/api/bootstrap')
+            ->assertOk()
+            ->assertJsonCount(0, 'chores')
+            ->assertJsonCount(0, 'rewards')
+            ->assertJsonPath('claimHistory.0.chore.title', 'Wash dishes')
+            ->assertJsonPath('redemptions.0.reward.name', 'Movie night');
+
+        $this->actingAs($teen)->postJson("/api/chores/{$chore->id}/claim")->assertNotFound();
+        $this->postJson("/api/rewards/{$reward->id}/redeem")->assertNotFound();
+    }
 }

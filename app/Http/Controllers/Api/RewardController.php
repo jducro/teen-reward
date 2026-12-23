@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
 use App\Models\UniFiSyncLog;
+use App\Models\User;
 use App\Services\UniFiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RewardController extends Controller
 {
@@ -53,31 +55,39 @@ class RewardController extends Controller
 
         abort_unless($user?->role === 'teen', 403);
 
-        if ($user->isTemporarilyBanned()) {
-            return response()->json(['message' => $user->temporaryBanMessage()], 422);
-        }
-
         if ($reward->type === 'wifi' && config('services.unifi.portal_ssid')) {
             return response()->json([
-                'message' => __('messages.reward.use_portal'),
+                'message' => $user->isTemporarilyBanned()
+                    ? $user->temporaryBanMessage()
+                    : __('messages.reward.use_portal'),
             ], 422);
         }
 
-        if ($user->points_balance < $reward->points_cost) {
-            return response()->json([
-                'message' => __('messages.reward.not_enough_points'),
-            ], 422);
+        $redemption = DB::transaction(function () use ($user, $reward): RewardRedemption|string {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($lockedUser->isTemporarilyBanned()) {
+                return $lockedUser->temporaryBanMessage();
+            }
+
+            if ($lockedUser->points_balance < $reward->points_cost) {
+                return __('messages.reward.not_enough_points');
+            }
+
+            $lockedUser->decrement('points_balance', $reward->points_cost);
+
+            return RewardRedemption::query()->create([
+                'user_id' => $lockedUser->id,
+                'reward_id' => $reward->id,
+                'status' => $reward->type === 'wifi' ? 'pending' : 'fulfilled',
+                'redeemed_at' => now(),
+                'unifi_sync_status' => $reward->type === 'wifi' ? 'pending' : null,
+            ]);
+        });
+
+        if (is_string($redemption)) {
+            return response()->json(['message' => $redemption], 422);
         }
-
-        $user->decrement('points_balance', $reward->points_cost);
-
-        $redemption = RewardRedemption::query()->create([
-            'user_id' => $user->id,
-            'reward_id' => $reward->id,
-            'status' => 'fulfilled',
-            'redeemed_at' => now(),
-            'unifi_sync_status' => $reward->type === 'wifi' ? 'pending' : null,
-        ]);
 
         // Physical rewards don't need WiFi voucher generation
         if ($reward->type === 'physical') {
@@ -87,79 +97,74 @@ class RewardController extends Controller
             ], 201);
         }
 
-        // WiFi vouchers require UniFi integration
         try {
-            if (config('app.debug')) {
-                logger()->debug('Reward redemption requesting UniFi voucher', [
-                    'reward_id' => $reward->id,
-                    'reward_type' => $reward->type,
-                    'duration_minutes' => $reward->duration_minutes,
-                    'user_id' => $user->id,
-                    'redemption_id' => $redemption->id,
-                ]);
-            }
-
             $voucher = $this->unifiService->generateVoucher(
                 duration: $reward->duration_minutes,
                 bandwidth: null,
                 note: $user->name.' - '.$reward->name
             );
+        } catch (\Throwable $exception) {
+            return $this->handleVoucherFailure($redemption, $reward, $exception);
+        }
 
-            $redemption->update([
-                'voucher_code' => $voucher['code'],
-                'voucher_expires_at' => $voucher['expires_at'],
-                'unifi_sync_status' => 'synced',
-            ]);
+        $redemption->update([
+            'status' => 'fulfilled',
+            'voucher_code' => $voucher['code'],
+            'voucher_expires_at' => $voucher['expires_at'],
+            'unifi_sync_status' => 'synced',
+        ]);
 
-            UniFiSyncLog::create([
-                'redemption_id' => $redemption->id,
-                'status' => 'success',
-                'api_response' => ['code' => $voucher['code']],
-            ]);
+        UniFiSyncLog::create([
+            'redemption_id' => $redemption->id,
+            'status' => 'success',
+            'api_response' => ['code' => $voucher['code']],
+        ]);
 
-            return response()->json([
-                'message' => __('messages.reward.redeemed_with_voucher', ['voucher' => $voucher['code']]),
-                'voucherCode' => $voucher['code'],
-                'voucherExpiresAt' => $voucher['expires_at'],
-            ], 201);
-        } catch (\Exception $e) {
-            if (config('app.debug')) {
-                logger()->debug('Reward redemption fell back to demo voucher', [
-                    'reward_id' => $reward->id,
-                    'reward_type' => $reward->type,
-                    'user_id' => $user->id,
-                    'redemption_id' => $redemption->id,
-                    'exception' => $e::class,
-                    'message' => $e->getMessage(),
-                ]);
-            }
+        return $this->voucherResponse($voucher['code'], $voucher['expires_at']);
+    }
 
-            $redemption->update([
-                'unifi_sync_status' => 'failed',
-            ]);
+    /**
+     * Refund the teen when UniFi cannot issue a voucher. Local environments get a demo code instead.
+     */
+    private function handleVoucherFailure(RewardRedemption $redemption, Reward $reward, \Throwable $exception): JsonResponse
+    {
+        report($exception);
 
-            UniFiSyncLog::create([
-                'redemption_id' => $redemption->id,
-                'status' => 'failure',
-                'error_message' => $e->getMessage(),
-            ]);
+        UniFiSyncLog::create([
+            'redemption_id' => $redemption->id,
+            'status' => 'failure',
+            'error_message' => $exception->getMessage(),
+        ]);
 
-            // Generate a local fallback voucher code for local development
+        if (app()->isLocal()) {
             $voucherCode = 'DEMO-'.strtoupper(substr(md5($redemption->id.now()), 0, 8));
             $expiresAt = now()->addMinutes($reward->duration_minutes);
 
             $redemption->update([
+                'status' => 'fulfilled',
                 'voucher_code' => $voucherCode,
                 'voucher_expires_at' => $expiresAt,
                 'unifi_sync_status' => 'fallback',
             ]);
 
-            return response()->json([
-                'message' => __('messages.reward.redeemed_with_voucher', ['voucher' => $voucherCode]),
-                'voucherCode' => $voucherCode,
-                'voucherExpiresAt' => $expiresAt,
-            ], 201);
+            return $this->voucherResponse($voucherCode, $expiresAt);
         }
+
+        DB::transaction(function () use ($redemption, $reward): void {
+            User::query()->whereKey($redemption->user_id)->increment('points_balance', $reward->points_cost);
+            $redemption->update(['status' => 'failed', 'unifi_sync_status' => 'failed']);
+        });
+
+        return response()->json(['message' => __('messages.reward.voucher_failed')], 503);
+    }
+
+    private function voucherResponse(string $code, mixed $expiresAt): JsonResponse
+    {
+        return response()->json([
+            'message' => __('messages.reward.redeemed_with_voucher', ['voucher' => $code]),
+            'voucherCode' => $code,
+            'voucherExpiresAt' => $expiresAt,
+        ], 201);
     }
 
     /**

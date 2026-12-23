@@ -5,6 +5,7 @@ return [
         'account_created' => 'Account created.',
         'logged_in' => 'Logged in.',
         'logged_out' => 'Logged out.',
+        'registration_closed' => 'Registration is closed. Ask a parent to create your account.',
     ],
     'passkeys' => [
         'confirmed' => 'Password confirmed.',
@@ -34,6 +35,7 @@ return [
         'not_enough_points' => 'You do not have enough points.',
         'redeemed' => 'Reward redeemed.',
         'redeemed_with_voucher' => 'Reward redeemed. Voucher: :voucher',
+        'voucher_failed' => 'The Wi-Fi voucher could not be generated. Your points were refunded, please try again later.',
         'use_portal' => 'Connect to the guest Wi-Fi and choose your reward from the portal.',
     ],
     'teen' => [

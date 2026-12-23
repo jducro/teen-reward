@@ -28,6 +28,7 @@ export type Chore = {
     category: 'quick' | 'fun' | 'big';
     emoji: string;
     active?: boolean;
+    currentClaimStatus?: ClaimStatus | null;
     recurrenceType?: 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';
     recurrenceInterval?: number | null;
     recurrenceUnit?: 'days' | 'weeks' | 'months' | null;
