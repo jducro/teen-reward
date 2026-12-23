@@ -122,3 +122,26 @@ it('announces a scheduled ban and a failed Wi-Fi revocation in the row', () => {
     expect(screen.getByRole('button', { name: /Ban from/ })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be revoked.');
 });
+
+it('sums up the accounts and their points above the table', () => {
+    renderTeens();
+
+    expect(screen.getByRole('heading', { name: /Manage teens/ })).toBeTruthy();
+    expect(screen.getByText('1 teen account(s) • 120 total points')).toBeTruthy();
+});
+
+it('invites to add a teen when there is none', () => {
+    renderTeens(alice, { teens: [] });
+
+    expect(screen.getByText('No teen accounts found.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add teen' })).toBeTruthy();
+});
+
+it('shows nothing but a notice to someone who cannot manage teens', () => {
+    renderTeens(alice, { canManage: false });
+
+    expect(screen.getByText('Parent access only.')).toBeTruthy();
+    expect(screen.queryByText('Alice')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+});

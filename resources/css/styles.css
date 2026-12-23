@@ -863,30 +863,6 @@ textarea {
 }
 
 /* ── Teens ── */
-.teens-page {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.teens-header {
-  text-align: center;
-  margin-bottom: 8px;
-}
-
-.teens-header h2 {
-  font-size: 28px;
-  font-weight: 900;
-  color: #333;
-}
-
-.teens-header p {
-  margin-top: 6px;
-  color: #666;
-  font-size: 14px;
-  font-weight: 700;
-}
-
 /* ── Coin Animations ── */
 .coin-burst {
   position: fixed;
@@ -1111,24 +1087,6 @@ textarea {
   .shop-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-
-/* ── Teen Delete Button ── */
-.teen-delete-btn {
-  border: none;
-  border-radius: 999px;
-  padding: 10px 14px;
-  background: linear-gradient(135deg, #FF6B6B, #FF4757);
-  color: white;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-left: 8px;
-}
-
-.teen-delete-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
 }
 
 /* ── Confirmation Modal ── */
