@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
+import Button from '../components/Button';
+import { SelectField } from '../components/Field';
+import ItemCard from '../components/ItemCard';
+import Panel from '../components/Panel';
 import type { ApprovalsProps } from '../type';
 import Devices from './Devices';
 
@@ -23,65 +26,37 @@ export default function Approvals({
   const teenClaimOptions = selectedTeen ? availableChoresByTeen?.[selectedTeen.id] ?? [] : [];
 
   return (
-    <div className="approvals-page">
+    <div className="grid grid-cols-1 gap-4">
       <div className="tasks-header">
         <h2>✅ {intl.formatMessage({ id: 'nav.approvals', defaultMessage: 'To review' })}</h2>
       </div>
 
-      <motion.section
-        className="approval-panel"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.12 }}
-      >
-        <h3 className="approval-panel-title">🧾 {intl.formatMessage({ id: 'approvals.claims.title', defaultMessage: 'Mission requests' })}</h3>
+      <Panel title={<>🧾 {intl.formatMessage({ id: 'approvals.claims.title', defaultMessage: 'Mission requests' })}</>}>
         {claims.length === 0 ? (
-          <p className="approval-empty">{intl.formatMessage({ id: 'tasks.approvals.empty', defaultMessage: 'No pending claims right now.' })}</p>
-        ) : (
-          <div className="approval-list">
-            {claims.map((claim) => {
-              const approveBusy = busyKey === `claim:approve:${claim.id}`;
-              const rejectBusy = busyKey === `claim:reject:${claim.id}`;
-              const actionBusy = approveBusy || rejectBusy;
+          <p className="text-sm text-muted">{intl.formatMessage({ id: 'tasks.approvals.empty', defaultMessage: 'No pending claims right now.' })}</p>
+        ) : claims.map((claim) => {
+          const approveBusy = busyKey === `claim:approve:${claim.id}`;
+          const rejectBusy = busyKey === `claim:reject:${claim.id}`;
+          const actionBusy = approveBusy || rejectBusy;
 
-              return (
-                <div key={claim.id} className="approval-card">
-                  <div>
-                    <div className="approval-title">
-                      {claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
-                    </div>
-                    <div className="approval-meta">
-                      {claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {claim.chore?.pointsValue ?? 0} pts
-                    </div>
-                  </div>
-                  <div className="approval-actions">
-                    <button
-                      type="button"
-                      className="approval-btn approve"
-                      disabled={actionBusy}
-                      onClick={() => {
-                        void onApproveClaim(claim.id);
-                      }}
-                    >
-                      {approveBusy ? '…' : intl.formatMessage({ id: 'claims.action.approve', defaultMessage: 'Approve' })}
-                    </button>
-                    <button
-                      type="button"
-                      className="approval-btn reject"
-                      disabled={actionBusy}
-                      onClick={() => {
-                        void onRejectClaim(claim.id);
-                      }}
-                    >
-                      {rejectBusy ? '…' : intl.formatMessage({ id: 'claims.action.reject', defaultMessage: 'Reject' })}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </motion.section>
+          return (
+            <ItemCard
+              key={claim.id}
+              title={claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
+              meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {claim.chore?.pointsValue ?? 0} pts</>}
+            >
+              <div className="flex gap-2.5">
+                <Button variant="approve" disabled={actionBusy} onClick={() => void onApproveClaim(claim.id)}>
+                  {approveBusy ? '…' : intl.formatMessage({ id: 'claims.action.approve', defaultMessage: 'Approve' })}
+                </Button>
+                <Button variant="reject" disabled={actionBusy} onClick={() => void onRejectClaim(claim.id)}>
+                  {rejectBusy ? '…' : intl.formatMessage({ id: 'claims.action.reject', defaultMessage: 'Reject' })}
+                </Button>
+              </div>
+            </ItemCard>
+          );
+        })}
+      </Panel>
 
       <Devices
         devices={devices.filter((device) => device.status === 'pending_approval')}
@@ -92,78 +67,43 @@ export default function Approvals({
         onReject={onRejectDevice}
       />
 
-      <motion.section className="approval-panel" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <h3 className="approval-panel-title">
-          🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Claim for a teen' })}
-        </h3>
+      <Panel title={<>🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Claim for a teen' })}</>}>
         {!selectedTeen ? (
-          <p className="approval-empty">
-            {intl.formatMessage({ id: 'teens.empty', defaultMessage: 'No teen accounts found.' })}
-          </p>
+          <p className="text-sm text-muted">{intl.formatMessage({ id: 'teens.empty', defaultMessage: 'No teen accounts found.' })}</p>
         ) : (
           <>
-            <div className="form-field">
-              <label htmlFor="claim-teen-select">
-                {intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'View teen:' })}
-              </label>
-              <select
-                id="claim-teen-select"
-                className="crud-input"
-                value={selectedTeen.id}
-                onChange={(event) => setSelectedTeenId(Number(event.target.value))}
-              >
-                {teens.map((teen) => (
-                  <option key={teen.id} value={teen.id}>
-                    {teen.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="approval-list">
-              {teenClaimOptions.length === 0 ? (
-                <p className="approval-empty">
-                  {intl.formatMessage({
-                    id: 'claims.noAvailableChores',
-                    defaultMessage: 'No available chores for this teen.',
-                  })}
-                </p>
-              ) : (
-                teenClaimOptions.map((chore) => {
-                  const targetTeenId = selectedTeen.id;
-                  const claimBusyKey = `claim-for-teen:${chore.id}:${targetTeenId}`;
-                  const isClaimBusy = busyKey === claimBusyKey;
+            <SelectField
+              id="claim-teen-select"
+              label={intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'View teen:' })}
+              value={selectedTeen.id}
+              onChange={(event) => setSelectedTeenId(Number(event.target.value))}
+            >
+              {teens.map((teen) => (
+                <option key={teen.id} value={teen.id}>{teen.name}</option>
+              ))}
+            </SelectField>
+            {teenClaimOptions.length === 0 ? (
+              <p className="text-sm text-muted">
+                {intl.formatMessage({ id: 'claims.noAvailableChores', defaultMessage: 'No available chores for this teen.' })}
+              </p>
+            ) : teenClaimOptions.map((chore) => {
+              const isClaimBusy = busyKey === `claim-for-teen:${chore.id}:${selectedTeen.id}`;
 
-                  return (
-                    <div key={chore.id} className="approval-card">
-                      <div>
-                        <div className="approval-title">{chore.title}</div>
-                        <div className="approval-meta">
-                          {intl.formatMessage(
-                            { id: 'chore.points.label', defaultMessage: '{points} points' },
-                            { points: chore.pointsValue },
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="approval-btn approve"
-                        disabled={isClaimBusy}
-                        onClick={() => {
-                          void onClaimForTeen(chore.id, targetTeenId);
-                        }}
-                      >
-                        {isClaimBusy
-                          ? '…'
-                          : intl.formatMessage({ id: 'claims.action.claimForTeen', defaultMessage: 'Claim' })}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+              return (
+                <ItemCard
+                  key={chore.id}
+                  title={chore.title}
+                  meta={intl.formatMessage({ id: 'chore.points.label', defaultMessage: '{points} points' }, { points: chore.pointsValue })}
+                >
+                  <Button variant="approve" disabled={isClaimBusy} onClick={() => void onClaimForTeen(chore.id, selectedTeen.id)}>
+                    {isClaimBusy ? '…' : intl.formatMessage({ id: 'claims.action.claimForTeen', defaultMessage: 'Claim' })}
+                  </Button>
+                </ItemCard>
+              );
+            })}
           </>
         )}
-      </motion.section>
+      </Panel>
     </div>
   );
 }
