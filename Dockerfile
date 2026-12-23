@@ -7,7 +7,7 @@ RUN pnpm install --frozen-lockfile
 COPY resources/js ./resources/js
 COPY resources/css ./resources/css
 COPY resources/views ./resources/views
-COPY vite.config.js postcss.config.js tailwind.config.js ./
+COPY vite.config.js postcss.config.js ./
 RUN pnpm run build
 
 # --- Image applicative (PHP-FPM + Nginx) ---

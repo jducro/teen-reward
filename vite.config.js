@@ -6,7 +6,7 @@ export default defineConfig({
     plugins: [
         react(),
         laravel({
-            input: ['resources/css/styles.css', 'resources/js/App.tsx'],
+            input: ['resources/css/app.css', 'resources/js/App.tsx'],
             refresh: true,
         }),
     ],
