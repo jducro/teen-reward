@@ -15,7 +15,7 @@ class CustomRecurrenceTest extends TestCase
 {
     public function test_a_monthly_chore_created_on_the_31st_can_be_claimed_once_every_calendar_month(): void
     {
-        $chore = $this->monthlyChore('2027-01-31 10:00:00', 1);
+        $chore = $this->customChore('2027-01-31 10:00:00', 1, 'months');
         $teen = User::factory()->create(['role' => 'teen']);
 
         $attempts = [
@@ -51,7 +51,7 @@ class CustomRecurrenceTest extends TestCase
         string $expectedPeriodStart,
     ): void {
         $periodStart = app(ClaimService::class)
-            ->calculatePeriodStart($this->monthlyChore($createdAt, $interval), Carbon::parse($now));
+            ->calculatePeriodStart($this->customChore($createdAt, $interval, 'months'), Carbon::parse($now));
 
         $this->assertSame($expectedPeriodStart, $periodStart->toDateString());
     }
@@ -71,12 +71,60 @@ class CustomRecurrenceTest extends TestCase
         ];
     }
 
-    private function monthlyChore(string $createdAt, int $interval): Chore
+    public function test_a_weekly_chore_created_midweek_can_be_claimed_again_on_monday(): void
+    {
+        $chore = $this->customChore('2027-01-06 10:00:00', 1, 'weeks');
+        $teen = User::factory()->create(['role' => 'teen']);
+
+        $attempts = [
+            '2027-01-06 12:00:00' => 201,
+            '2027-01-10 23:59:59' => 422,
+            '2027-01-11 00:00:00' => 201,
+            '2027-01-13 12:00:00' => 422,
+            '2027-01-18 08:00:00' => 201,
+        ];
+
+        foreach ($attempts as $date => $expectedStatus) {
+            $this->travelTo(SupportCarbon::parse($date));
+
+            $status = $this->actingAs($teen)->postJson("/api/chores/{$chore->id}/claim")->status();
+
+            $this->assertSame($expectedStatus, $status, "Unexpected response on {$date}.");
+        }
+    }
+
+    #[DataProvider('weeklyPeriods')]
+    public function test_custom_weekly_periods_start_on_monday(
+        string $createdAt,
+        int $interval,
+        string $now,
+        string $expectedPeriodStart,
+    ): void {
+        $periodStart = app(ClaimService::class)
+            ->calculatePeriodStart($this->customChore($createdAt, $interval, 'weeks'), Carbon::parse($now));
+
+        $this->assertSame($expectedPeriodStart, $periodStart->toDateString());
+    }
+
+    /**
+     * @return array<string, array{string, int, string, string}>
+     */
+    public static function weeklyPeriods(): array
+    {
+        return [
+            'created on a Monday' => ['2027-01-04', 1, '2027-01-11 00:00:00', '2027-01-11'],
+            'created on a Sunday' => ['2027-01-10', 1, '2027-01-11 00:00:00', '2027-01-11'],
+            'every two weeks, still in first period' => ['2027-01-06', 2, '2027-01-17 23:59:59', '2027-01-04'],
+            'every two weeks, second period' => ['2027-01-06', 2, '2027-01-18 00:00:00', '2027-01-18'],
+        ];
+    }
+
+    private function customChore(string $createdAt, int $interval, string $unit): Chore
     {
         return Chore::factory()->create([
             'recurrence_type' => 'custom',
             'recurrence_interval' => $interval,
-            'recurrence_unit' => 'months',
+            'recurrence_unit' => $unit,
             'created_at' => $createdAt,
         ]);
     }
