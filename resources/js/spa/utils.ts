@@ -18,6 +18,7 @@ export const EMPTY_PAYLOAD: BootstrapPayload = {
 export const INITIAL_AUTH_FORM: AuthForm = {
     email: '',
     password: '',
+    remember: true,
 };
 
 export function resolveErrorMessage(error: unknown) {
