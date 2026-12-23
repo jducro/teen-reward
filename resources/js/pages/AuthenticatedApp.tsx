@@ -134,7 +134,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     )}
 
                     {app.page === 'activity' && (
-                        <Activity claims={app.payload.claimHistory} redemptions={app.payload.redemptions} />
+                        <Activity teens={app.payload.teens} isParent={app.isParent} />
                     )}
 
                     {app.page === 'devices' && (

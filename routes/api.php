@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\PasskeyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RedemptionController;
 use App\Http\Controllers\Api\RewardController;
 use App\Http\Controllers\Api\TeenController;
 use App\Http\Controllers\Api\UniFiController;
@@ -32,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/chores/{chore}/claim', [ClaimController::class, 'store'])->name('api.chores.claim');
     Route::post('/chores/{chore}/claim-for-teen', [ClaimController::class, 'storeForTeen'])->name('api.chores.claim_for_teen');
 
+    Route::get('/claims', [ClaimController::class, 'index'])->name('api.claims.index');
     Route::post('/claims/{claim}/approve', [ClaimController::class, 'approve'])->name('api.claims.approve');
     Route::post('/claims/{claim}/reject', [ClaimController::class, 'reject'])->name('api.claims.reject');
 
@@ -46,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/rewards/{reward}', [RewardController::class, 'update'])->name('api.rewards.update');
     Route::delete('/rewards/{reward}', [RewardController::class, 'destroy'])->name('api.rewards.destroy');
     Route::post('/rewards/{reward}/redeem', [RewardController::class, 'redeem'])->name('api.rewards.redeem');
+    Route::get('/redemptions', [RedemptionController::class, 'index'])->name('api.redemptions.index');
     Route::post('/unifi/test-connection', [UniFiController::class, 'testConnection'])->name('api.unifi.test-connection');
 
     // Device routes - pending must come before apiResource to avoid route matching issues

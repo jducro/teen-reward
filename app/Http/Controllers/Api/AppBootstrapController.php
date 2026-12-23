@@ -39,28 +39,17 @@ class AppBootstrapController extends Controller
                 ->latest()
                 ->get();
 
-        $claims = $user->role === 'parent'
-            ? ChoreClaim::query()
-                ->where('status', 'pending')
-                ->with(['chore', 'user'])
-                ->latest()
-                ->get()
-            : ChoreClaim::query()
-                ->where('user_id', $user->id)
-                ->with('chore')
-                ->latest()
-                ->get();
+        $pendingClaims = ChoreClaim::query()
+            ->where('status', 'pending')
+            ->when($user->role !== 'parent', fn ($query) => $query->where('user_id', $user->id))
+            ->with(['chore', 'user'])
+            ->orderByDesc('id')
+            ->get();
 
-        $redemptions = $user->role === 'parent'
-            ? RewardRedemption::query()
-                ->with(['reward', 'user'])
-                ->latest()
-                ->get()
-            : RewardRedemption::query()
-                ->where('user_id', $user->id)
-                ->with('reward')
-                ->latest()
-                ->get();
+        $rewardsRedeemed = RewardRedemption::query()
+            ->where('status', 'fulfilled')
+            ->when($user->role !== 'parent', fn ($query) => $query->where('user_id', $user->id))
+            ->count();
 
         $teens = $user->role === 'parent'
             ? User::query()
@@ -79,14 +68,23 @@ class AppBootstrapController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $now = Carbon::now();
+        $recentClaims = $claimService->recentClaims(
+            $chores,
+            $user->role === 'parent' ? $teens->modelKeys() : [$user->id],
+            $now,
+        );
+
         $availableChoresByTeen = [];
-        if ($user->role === 'parent') {
-            foreach ($teens as $teen) {
-                $availableChoresByTeen[$teen->id] = $this->getAvailableChores($chores, $teen, $claimService);
-            }
+        foreach ($teens as $teen) {
+            $availableChoresByTeen[$teen->id] = $this->getAvailableChores(
+                $chores,
+                $recentClaims->where('user_id', $teen->id),
+                $claimService,
+                $now,
+            );
         }
 
-        $now = Carbon::now();
         $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
 
         return response()->json([
@@ -105,8 +103,8 @@ class AppBootstrapController extends Controller
             ])->values(),
             'stats' => [
                 'availableChores' => $chores->count(),
-                'pendingClaims' => $claims->where('status', 'pending')->count(),
-                'rewardsRedeemed' => $redemptions->where('status', 'fulfilled')->count(),
+                'pendingClaims' => $pendingClaims->count(),
+                'rewardsRedeemed' => $rewardsRedeemed,
             ],
             'teens' => $teens->map(fn (User $teen) => [
                 'id' => $teen->id,
@@ -152,58 +150,11 @@ class AppBootstrapController extends Controller
                 'recurrenceUnit' => $chore->recurrence_unit,
                 'active' => (bool) $chore->active,
                 'currentClaimStatus' => $user->role === 'teen'
-                    ? $claimService->currentClaimStatus($chore, $claims, $now)
+                    ? $claimService->currentClaimStatus($chore, $recentClaims, $now)
                     : null,
                 'createdAt' => optional($chore->created_at)->toIso8601String(),
             ])->values(),
-            'claims' => $claims->map(fn (ChoreClaim $claim) => [
-                'id' => $claim->id,
-                'status' => $claim->status,
-                'periodStart' => optional($claim->period_start)->toDateString(),
-                'pointsAwarded' => $claim->points_awarded,
-                'createdAt' => optional($claim->created_at)->toIso8601String(),
-                'chore' => $claim->relationLoaded('chore')
-                    ? [
-                        'id' => $claim->chore->id,
-                        'title' => $claim->chore->title,
-                        'pointsValue' => $claim->chore->points_value,
-                        'emoji' => $claim->chore->emoji,
-                    ]
-                    : null,
-                'user' => $claim->relationLoaded('user')
-                    ? [
-                        'id' => $claim->user->id,
-                        'name' => $claim->user->name,
-                    ]
-                    : null,
-            ])->values(),
-            'claimHistory' => ChoreClaim::query()
-                ->when($user->role !== 'parent', fn ($query) => $query->where('user_id', $user->id))
-                ->with($user->role === 'parent' ? ['chore', 'user'] : ['chore'])
-                ->latest()
-                ->get()
-                ->map(fn (ChoreClaim $claim) => [
-                    'id' => $claim->id,
-                    'status' => $claim->status,
-                    'periodStart' => optional($claim->period_start)->toDateString(),
-                    'pointsAwarded' => $claim->points_awarded,
-                    'createdAt' => optional($claim->created_at)->toIso8601String(),
-                    'chore' => $claim->relationLoaded('chore')
-                        ? [
-                            'id' => $claim->chore->id,
-                            'title' => $claim->chore->title,
-                            'pointsValue' => $claim->chore->points_value,
-                            'emoji' => $claim->chore->emoji,
-                        ]
-                        : null,
-                    'user' => $claim->relationLoaded('user')
-                        ? [
-                            'id' => $claim->user->id,
-                            'name' => $claim->user->name,
-                        ]
-                        : null,
-                ])
-                ->values(),
+            'claims' => $pendingClaims->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
             'rewards' => Reward::query()
                 ->latest()
                 ->get()
@@ -217,50 +168,21 @@ class AppBootstrapController extends Controller
                     'portalOnly' => $reward->type === 'wifi' && filled(config('services.unifi.portal_ssid')),
                 ])
                 ->values(),
-            'redemptions' => $redemptions->map(fn (RewardRedemption $redemption) => [
-                'id' => $redemption->id,
-                'status' => $redemption->status,
-                'voucherCode' => $redemption->voucher_code,
-                'redeemedAt' => optional($redemption->redeemed_at)->toIso8601String(),
-                'user' => $redemption->relationLoaded('user')
-                   ? [
-                       'id' => $redemption->user->id,
-                       'name' => $redemption->user->name,
-                   ]
-                   : null,
-                'reward' => $redemption->reward
-                    ? [
-                        'id' => $redemption->reward->id,
-                        'name' => $redemption->reward->name,
-                        'durationMinutes' => $redemption->reward->duration_minutes,
-                    ]
-                    : null,
-            ])->values(),
         ]);
     }
 
     /**
      * Get available chores for a teen (not claimed in current period).
+     *
+     * @param  Collection<int, Chore>  $chores
+     * @param  Collection<int, ChoreClaim>  $claims  Recent claims of that teen
+     * @return array<int, array<string, mixed>>
      */
-    private function getAvailableChores($chores, User $teen, ClaimService $claimService): array
+    private function getAvailableChores(Collection $chores, Collection $claims, ClaimService $claimService, Carbon $now): array
     {
-        $now = Carbon::now();
-
-        return $chores->filter(function (Chore $chore) use ($teen, $claimService, $now) {
-            if ($chore->recurrence_type === 'none') {
-                return true;
-            }
-
-            $periodStart = $claimService->calculatePeriodStart($chore, $now);
-
-            $existing = ChoreClaim::query()
-                ->where('chore_id', $chore->id)
-                ->where('user_id', $teen->id)
-                ->whereDate('period_start', $periodStart->toDateString())
-                ->first();
-
-            return ! $existing;
-        })->map(fn (Chore $chore) => [
+        return $chores->filter(
+            fn (Chore $chore): bool => $claimService->currentClaimStatus($chore, $claims, $now) === null
+        )->map(fn (Chore $chore) => [
             'id' => $chore->id,
             'title' => $chore->title,
             'description' => $chore->description,

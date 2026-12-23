@@ -265,9 +265,9 @@ class MvpFlowTest extends TestCase
         $this->getJson('/api/bootstrap')
             ->assertOk()
             ->assertJsonCount(0, 'chores')
-            ->assertJsonCount(0, 'rewards')
-            ->assertJsonPath('claimHistory.0.chore.title', 'Wash dishes')
-            ->assertJsonPath('redemptions.0.reward.name', 'Movie night');
+            ->assertJsonCount(0, 'rewards');
+        $this->getJson('/api/claims')->assertOk()->assertJsonPath('data.0.chore.title', 'Wash dishes');
+        $this->getJson('/api/redemptions')->assertOk()->assertJsonPath('data.0.reward.name', 'Movie night');
 
         $this->actingAs($teen)->postJson("/api/chores/{$chore->id}/claim")->assertNotFound();
         $this->postJson("/api/rewards/{$reward->id}/redeem")->assertNotFound();
