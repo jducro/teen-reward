@@ -204,6 +204,67 @@ body {
   background: linear-gradient(135deg, #f59e0b, #ea580c);
 }
 
+.summary-card-icon,
+.summary-card-value,
+.summary-card-label {
+  display: block;
+}
+
+button.summary-card {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.bonus-banner-action {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dashboard-up-to-date {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #e7fbe7;
+  color: #1c8c32;
+  font-weight: 700;
+}
+
+.dashboard-add-teen {
+  margin-top: 12px;
+}
+
+.approvals-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.approvals-page .approval-panel {
+  margin-top: 0;
+}
+
+.reward-type-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.reward-type-badge.wifi {
+  background: #cffafe;
+  color: #155e75;
+}
+
+.reward-type-badge.physical {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .summary-card-icon {
   font-size: 22px;
   margin-bottom: 6px;
@@ -250,6 +311,7 @@ body {
 
 .approval-card {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -296,6 +358,7 @@ body {
 
 .activity-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -381,12 +444,31 @@ body {
   color: #92400e;
 }
 
-.activity-status.approved {
+.activity-status.approved,
+.activity-status.fulfilled,
+.activity-status.active {
   background: #d1fae5;
   color: #047857;
 }
 
-.activity-status.rejected {
+.activity-status.inactive {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.device-card {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.activity-status.device-status {
+  display: inline-block;
+  margin-top: 8px;
+  text-transform: none;
+}
+
+.activity-status.rejected,
+.activity-status.failed {
   background: #fee2e2;
   color: #b91c1c;
 }
@@ -1124,6 +1206,18 @@ body {
   gap: 12px;
 }
 
+.teen-ban {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.teen-ban-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .teen-card {
   background: white;
   border-radius: 20px;
@@ -1334,6 +1428,10 @@ body {
   }
   .navbar {
     max-width: 100%;
+  }
+  .navbar button {
+    padding: 8px clamp(4px, 2vw, 16px);
+    font-size: clamp(22px, 7vw, 28px);
   }
 }
 

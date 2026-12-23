@@ -343,4 +343,23 @@ class DeviceApprovalWorkflowTest extends TestCase
         $this->assertNull($service->receivedMac);
         $this->assertNull($service->receivedBandwidth);
     }
+
+    public function test_bootstrap_lists_every_device_for_parents_and_only_their_own_for_teens(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $alice = User::factory()->create(['role' => 'teen', 'name' => 'Alice']);
+        $bob = User::factory()->create(['role' => 'teen', 'name' => 'Bob']);
+        $active = UserDevice::create(['user_id' => $alice->id, 'mac_address' => 'aa:bb:cc:dd:ee:01', 'status' => 'active']);
+        $rejected = UserDevice::create(['user_id' => $bob->id, 'mac_address' => 'aa:bb:cc:dd:ee:02', 'status' => 'rejected']);
+        $pending = UserDevice::create(['user_id' => $bob->id, 'mac_address' => 'aa:bb:cc:dd:ee:03', 'status' => 'pending_approval']);
+
+        $this->actingAs($parent)->getJson('/api/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('devices.*.id', [$pending->id, $rejected->id, $active->id])
+            ->assertJsonPath('devices.2.user.name', 'Alice');
+
+        $this->actingAs($alice)->getJson('/api/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('devices.*.id', [$active->id]);
+    }
 }

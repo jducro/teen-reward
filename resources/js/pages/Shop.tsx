@@ -230,16 +230,7 @@ export default function Shop({
                 />
               </div>
               <div className="reward-name">{reward.name}</div>
-              <div className="reward-type-badge" style={{
-                backgroundColor: reward.type === 'wifi' ? '#06b6d4' : '#f59e0b',
-                color: reward.type === 'wifi' ? '#06b6d4' : '#f59e0b',
-                opacity: 0.2,
-                padding: '2px 8px',
-                borderRadius: '4px',
-                fontSize: '12px',
-                fontWeight: 'bold',
-                marginTop: '4px',
-              }}>
+              <div className={`reward-type-badge ${reward.type}`}>
                 {reward.type === 'wifi'
                   ? intl.formatMessage({ id: 'reward.type.wifi.badge', defaultMessage: '📡 WiFi' })
                   : intl.formatMessage({ id: 'reward.type.physical.badge', defaultMessage: '🎁 Physical' })}

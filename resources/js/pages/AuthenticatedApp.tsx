@@ -3,6 +3,8 @@ import { useIntl } from 'react-intl';
 import Navbar from '../components/Navbar';
 import type { SpaAppState } from '../hooks/useSpaAppState';
 import Dashboard from './Dashboard';
+import ParentDashboard from './ParentDashboard';
+import Approvals from './Approvals';
 import Activity from './Activity';
 import Shop from './Shop';
 import Settings from './Settings';
@@ -21,6 +23,9 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
     if (!app.user) {
         return null;
     }
+
+    const pendingActionCount = app.payload.stats.pendingClaims
+        + app.payload.devices.filter((device) => device.status === 'pending_approval').length;
 
     return (
         <>
@@ -50,49 +55,55 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     transition={{ duration: 0.3 }}
                     className="page"
                 >
-                    {app.page === 'home' && (
+                    {app.page === 'home' && app.isParent && (
+                        <ParentDashboard
+                            userName={app.user.name}
+                            teens={app.payload.teens}
+                            pendingActionCount={pendingActionCount}
+                            availableChores={app.payload.stats.availableChores}
+                            rewardsRedeemed={app.payload.stats.rewardsRedeemed}
+                            onNavigate={app.setPage}
+                        />
+                    )}
+
+                    {app.page === 'home' && !app.isParent && (
                         <Dashboard
                             coins={app.coins}
                             level={app.level}
                             userName={app.user.name}
-                            role={app.user.role}
                             pendingClaims={app.payload.stats.pendingClaims}
                             availableChores={app.payload.stats.availableChores}
                             rewardsRedeemed={app.payload.stats.rewardsRedeemed}
                         />
                     )}
 
+                    {app.page === 'approvals' && app.isParent && (
+                        <Approvals
+                            claims={app.payload.claims}
+                            devices={app.payload.devices}
+                            busyKey={app.busyKey}
+                            teens={app.payload.teens}
+                            availableChoresByTeen={app.payload.availableChoresByTeen}
+                            onClaimForTeen={app.claimChoreForTeen}
+                            onApproveClaim={app.approveClaim}
+                            onRejectClaim={app.rejectClaim}
+                            onApproveDevice={app.approveDevice}
+                            onRejectDevice={app.rejectDevice}
+                        />
+                    )}
+
                     {app.page === 'tasks' && (
-                        <>
-                            <Tasks
-                                chores={app.payload.chores}
-                                claims={app.payload.claims}
-                                coins={app.coins}
-                                busyKey={app.busyKey}
-                                canClaim={app.isTeen}
-                                canManage={app.isParent}
-                                teens={app.payload.teens}
-                                availableChoresByTeen={app.payload.availableChoresByTeen}
-                                onClaim={app.claimChore}
-                                onClaimForTeen={app.claimChoreForTeen}
-                                onApproveClaim={app.approveClaim}
-                                onRejectClaim={app.rejectClaim}
-                                onCreate={app.createChore}
-                                onUpdate={app.updateChore}
-                                onDelete={app.deleteChore}
-                            />
-                            {app.isParent && (
-                                <Devices
-                                    devices={app.payload.devices}
-                                    isParent
-                                    busyKey={app.busyKey}
-                                    onRegister={app.registerDevice}
-                                    onUnregister={app.unregisterDevice}
-                                    onApprove={app.approveDevice}
-                                    onReject={app.rejectDevice}
-                                />
-                            )}
-                        </>
+                        <Tasks
+                            chores={app.payload.chores}
+                            coins={app.coins}
+                            busyKey={app.busyKey}
+                            canClaim={app.isTeen}
+                            canManage={app.isParent}
+                            onClaim={app.claimChore}
+                            onCreate={app.createChore}
+                            onUpdate={app.updateChore}
+                            onDelete={app.deleteChore}
+                        />
                     )}
 
                     {app.page === 'shop' && (
@@ -137,29 +148,38 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                         <Activity teens={app.payload.teens} isParent={app.isParent} />
                     )}
 
-                    {app.page === 'devices' && (
+                    {app.page === 'devices' && !app.isParent && (
                         <Devices
                             devices={app.payload.devices}
-                            isParent={app.isParent}
+                            isParent={false}
                             busyKey={app.busyKey}
                             onRegister={app.registerDevice}
                             onUnregister={app.unregisterDevice}
-                            onApprove={app.approveDevice}
-                            onReject={app.rejectDevice}
                         />
                     )}
 
                     {app.page === 'teens' && (
-                        <Teens
-                            teens={app.payload.teens}
-                            busyKey={app.busyKey}
-                            canManage={app.isParent}
-                            onCreateTeen={app.createTeen}
-                            onUpdateTeen={app.updateTeen}
-                            onDeleteTeen={app.deleteTeen}
-                            onSaveBan={app.saveBan}
-                            onCancelBan={app.cancelBan}
-                        />
+                        <>
+                            <Teens
+                                teens={app.payload.teens}
+                                busyKey={app.busyKey}
+                                canManage={app.isParent}
+                                onCreateTeen={app.createTeen}
+                                onUpdateTeen={app.updateTeen}
+                                onDeleteTeen={app.deleteTeen}
+                                onSaveBan={app.saveBan}
+                                onCancelBan={app.cancelBan}
+                            />
+                            {app.isParent && (
+                                <Devices
+                                    devices={app.payload.devices}
+                                    isParent
+                                    busyKey={app.busyKey}
+                                    onApprove={app.approveDevice}
+                                    onReject={app.rejectDevice}
+                                />
+                            )}
+                        </>
                     )}
                 </motion.div>
             </AnimatePresence>
@@ -167,7 +187,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                 setPage={app.setPage}
                 activePage={app.page}
                 isParent={app.isParent}
-                pendingActionCount={app.payload.stats.pendingClaims + app.payload.devices.filter((device) => device.status === 'pending_approval').length}
+                pendingActionCount={pendingActionCount}
             />
         </>
     );

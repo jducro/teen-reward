@@ -10,7 +10,7 @@ describe('Devices', () => {
         const onRegister = vi.fn().mockResolvedValue(true);
         render(
             <IntlProvider locale="en">
-                <Devices devices={[]} isParent={false} busyKey="" onRegister={onRegister} onUnregister={vi.fn()} onApprove={vi.fn()} onReject={vi.fn()} />
+                <Devices devices={[]} isParent={false} busyKey="" onRegister={onRegister} onUnregister={vi.fn()} />
             </IntlProvider>,
         );
 
@@ -30,8 +30,6 @@ describe('Devices', () => {
                     devices={[{ id: 1, macAddress: 'aa:bb:cc:dd:ee:ff', name: 'Phone', status: 'pending_approval', createdAt: null, user: { id: 2, name: 'Teen' } }]}
                     isParent
                     busyKey=""
-                    onRegister={vi.fn()}
-                    onUnregister={vi.fn()}
                     onApprove={onApprove}
                     onReject={vi.fn()}
                 />
@@ -41,5 +39,28 @@ describe('Devices', () => {
         expect(screen.getByText(/Teen/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
         expect(onApprove).toHaveBeenCalledWith(1);
+    });
+
+    it('shows parents every device with its status, and decisions only for pending ones', () => {
+        const device = { macAddress: 'aa:bb:cc:dd:ee:ff', createdAt: null, user: { id: 2, name: 'Teen' } };
+        render(
+            <IntlProvider locale="en">
+                <Devices
+                    devices={[
+                        { ...device, id: 1, name: 'Phone', status: 'active' },
+                        { ...device, id: 2, name: 'Tablet', status: 'rejected' },
+                        { ...device, id: 3, name: 'Console', status: 'pending_approval' },
+                    ]}
+                    isParent
+                    busyKey=""
+                    onApprove={vi.fn()}
+                    onReject={vi.fn()}
+                />
+            </IntlProvider>,
+        );
+
+        expect(screen.getByText('active')).toBeTruthy();
+        expect(screen.getByText('rejected')).toBeTruthy();
+        expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(1);
     });
 });
