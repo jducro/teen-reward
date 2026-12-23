@@ -145,3 +145,12 @@ it('shows nothing but a notice to someone who cannot manage teens', () => {
     expect(screen.queryByText('Alice')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
 });
+
+it('keeps the icon of a row action centred in its button', () => {
+    renderTeens();
+
+    const wrapper = screen.getByRole('button', { name: 'Edit Alice' }).firstElementChild;
+
+    // A flex wrapper leaves no room for text descenders below the icon.
+    expect(wrapper?.classList.contains('flex')).toBe(true);
+});

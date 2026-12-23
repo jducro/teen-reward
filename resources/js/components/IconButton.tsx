@@ -22,7 +22,7 @@ export default function IconButton({ icon, label, tone = 'neutral', onClick }: I
       title={label}
       onClick={onClick}
     >
-      <span aria-hidden="true">
+      <span className="flex" aria-hidden="true">
         <AppIcon value={icon} />
       </span>
     </button>
