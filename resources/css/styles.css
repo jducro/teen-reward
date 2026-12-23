@@ -1060,8 +1060,17 @@ button.summary-card {
 }
 
 .app-alert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 40px);
   margin: 12px 20px 0;
   padding: 10px 14px;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
