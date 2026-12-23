@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import AppIcon from '../components/AppIcon';
+import Button from '../components/Button';
+import CelebrationModal from '../components/CelebrationModal';
+import { TextField } from '../components/Field';
+import IconButton from '../components/IconButton';
 import IconPicker from '../components/IconPicker';
+import Panel from '../components/Panel';
+import ScreenHeading from '../components/ScreenHeading';
 import { rewardIconOptions } from '../spa/iconOptions';
 import type { PurchasedReward, Reward, RewardDraft, ShopProps } from '../type';
 import { durationToHumanReadable } from '../utils/date';
@@ -103,220 +109,184 @@ export default function Shop({
   }
 
   return (
-    <div className="shop-page">
-      <div className="shop-header">
-        <h2>🛍 {intl.formatMessage({ id: 'shop.title', defaultMessage: 'Shop' })}</h2>
-        <div className="shop-coins">
+    <div className="grid grid-cols-1 gap-4">
+      <ScreenHeading title={<>🛍 {intl.formatMessage({ id: 'shop.title', defaultMessage: 'Shop' })}</>}>
+        <span className="text-xl text-brand-warm">
           {canManage
             ? intl.formatMessage({ id: 'shop.manageTitle', defaultMessage: 'Manage rewards' })
             : intl.formatMessage({ id: 'shop.coins', defaultMessage: '💰 {coins} ChoreCoins' }, { coins })}
-        </div>
-      </div>
+        </span>
+      </ScreenHeading>
 
       {canManage ? (
-        <form className="crud-panel" onSubmit={submitParentForm}>
-          <div className="form-field">
-            <label>{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</label>
-            <IconPicker
-              value={form.emoji}
-              options={rewardIconOptions}
-              onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
-            />
-          </div>
-
-          <div className="form-field">
-            <label>{intl.formatMessage({ id: 'shop.form.rewardType', defaultMessage: 'Reward type' })}</label>
-            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-              {[
-                { value: 'physical', label: intl.formatMessage({ id: 'reward.type.physical', defaultMessage: 'Physical' }) },
-                { value: 'wifi', label: intl.formatMessage({ id: 'reward.type.wifi', defaultMessage: 'WiFi' }) },
-              ].map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  onClick={() => setForm((current) => ({ ...current, type: type.value as 'physical' | 'wifi' }))}
-                  className={`crud-type-btn ${form.type === type.value ? 'active' : ''}`}
-                >
-                  {type.label}
-                </button>
-              ))}
+        <Panel>
+          <form className="grid grid-cols-1 gap-3" onSubmit={submitParentForm}>
+            <div className="grid gap-1.5">
+              <span className="text-[13px] font-bold">{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</span>
+              <IconPicker
+                value={form.emoji}
+                options={rewardIconOptions}
+                onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
+              />
             </div>
-          </div>
 
-          <div className="crud-row">
-            <div className="form-field">
-              <label htmlFor="reward-name">{intl.formatMessage({ id: 'shop.form.rewardName', defaultMessage: 'Reward name' })}</label>
-              <input
+            <fieldset className="m-0 grid min-w-0 gap-1.5 border-none p-0">
+              <legend className="mb-1.5 p-0 text-[13px] font-bold">{intl.formatMessage({ id: 'shop.form.rewardType', defaultMessage: 'Reward type' })}</legend>
+              <div className="flex gap-2">
+                {[
+                  { value: 'physical' as const, label: intl.formatMessage({ id: 'reward.type.physical', defaultMessage: 'Physical' }) },
+                  { value: 'wifi' as const, label: intl.formatMessage({ id: 'reward.type.wifi', defaultMessage: 'WiFi' }) },
+                ].map((type) => (
+                  <button
+                    key={type.value}
+                    type="button"
+                    className={`flex-1 cursor-pointer rounded-xl border-2 border-solid px-3 py-2 font-sans text-sm font-bold ${form.type === type.value ? 'border-brand-warm bg-cream text-brand-warm' : 'border-cream-dark bg-white text-ink'}`}
+                    aria-pressed={form.type === type.value}
+                    onClick={() => setForm((current) => ({ ...current, type: type.value }))}
+                  >
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField
                 id="reward-name"
-                className="crud-input"
+                label={intl.formatMessage({ id: 'shop.form.rewardName', defaultMessage: 'Reward name' })}
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                 required
               />
-            </div>
-            <div className="form-field">
-              <label htmlFor="reward-cost">{intl.formatMessage({ id: 'shop.form.pointsCost', defaultMessage: 'Points cost' })}</label>
-              <input
+              <TextField
                 id="reward-cost"
-                className="crud-input"
+                label={intl.formatMessage({ id: 'shop.form.pointsCost', defaultMessage: 'Points cost' })}
                 type="number"
                 min={0}
                 value={form.pointsCost}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, pointsCost: Number(event.target.value) || 0 }))
-                }
+                onChange={(event) => setForm((current) => ({ ...current, pointsCost: Number(event.target.value) || 0 }))}
                 required
               />
             </div>
-          </div>
-          {form.type === 'wifi' && (
-            <div className="crud-row">
-              <div className="form-field">
-                <label htmlFor="reward-duration">{intl.formatMessage({ id: 'shop.form.durationMinutes', defaultMessage: 'Duration (minutes)' })}</label>
-                <input
-                  id="reward-duration"
-                  className="crud-input"
-                  type="number"
-                  min={1}
-                  value={form.durationMinutes}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) || 1 }))
-                  }
-                  required
-                />
-              </div>
+            {form.type === 'wifi' && (
+              <TextField
+                id="reward-duration"
+                label={intl.formatMessage({ id: 'shop.form.durationMinutes', defaultMessage: 'Duration (minutes)' })}
+                type="number"
+                min={1}
+                value={form.durationMinutes}
+                onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) || 1 }))}
+                required
+              />
+            )}
+            <div className="flex flex-wrap gap-2.5">
+              <Button type="submit" disabled={busyKey === 'reward:create' || (editingId !== null && busyKey === `reward:update:${editingId}`)}>
+                {editingId
+                  ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
+                  : intl.formatMessage({ id: 'shop.form.addReward', defaultMessage: 'Add reward' })}
+              </Button>
+              {editingId ? (
+                <Button variant="secondary" onClick={resetForm}>
+                  {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
+                </Button>
+              ) : null}
             </div>
-          )}
-          <div className="crud-actions">
-            <button
-              type="submit"
-              className="crud-submit-btn"
-              disabled={busyKey === 'reward:create' || (editingId !== null && busyKey === `reward:update:${editingId}`)}
-            >
-              {editingId
-                ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
-                : intl.formatMessage({ id: 'shop.form.addReward', defaultMessage: 'Add reward' })}
-            </button>
-            {editingId ? (
-              <button type="button" className="crud-cancel-btn" onClick={resetForm}>
-                {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
-              </button>
-            ) : null}
-          </div>
-        </form>
+          </form>
+        </Panel>
       ) : null}
 
-      <div className="shop-grid">
+      <div className="grid grid-cols-2 gap-3.5 min-[900px]:grid-cols-3 min-[1280px]:grid-cols-4">
         {rewards.map((reward, i) => {
           const isRedeemBusy = busyKey === `redeem:${reward.id}`;
           const canTeenRedeem = canRedeem && coins >= reward.pointsCost && !isRedeemBusy && !reward.portalOnly;
           const isDeleteBusy = busyKey === `reward:delete:${reward.id}`;
 
           return (
-            <motion.div
+            <motion.article
               key={reward.id}
-              className={`reward-card ${canTeenRedeem || canManage ? 'affordable' : ''}`}
+              className={`flex min-w-0 flex-col items-center gap-1 rounded-panel border-2 border-solid bg-white p-4 text-center text-ink shadow-panel ${canTeenRedeem || canManage ? 'border-green-500' : 'border-transparent'}`}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.07 }}
               whileHover={canTeenRedeem || canManage ? { scale: 1.05 } : {}}
               whileTap={canTeenRedeem ? { scale: 0.95 } : {}}
             >
-              <div className="reward-emoji">
-                <AppIcon
-                  value={reward.emoji}
-                  fallback={emojiForReward(reward.name)}
-                  className="reward-icon-glyph"
-                />
+              <div className="mb-1.5">
+                <AppIcon value={reward.emoji} fallback={emojiForReward(reward.name)} className="text-5xl" />
               </div>
-              <div className="reward-name">{reward.name}</div>
-              <div className={`reward-type-badge ${reward.type}`}>
+              <div className="font-extrabold wrap-anywhere">{reward.name}</div>
+              <div className={`rounded-md px-2 py-0.5 text-xs font-bold ${reward.type === 'wifi' ? 'bg-cyan-100 text-cyan-800' : 'bg-warning-soft text-warning'}`}>
                 {reward.type === 'wifi'
                   ? intl.formatMessage({ id: 'reward.type.wifi.badge', defaultMessage: '📡 WiFi' })
                   : intl.formatMessage({ id: 'reward.type.physical.badge', defaultMessage: '🎁 Physical' })}
               </div>
-              <div className="reward-cost">💰 {reward.pointsCost}</div>
-              {reward.type === 'wifi' && <p className="reward-duration">{durationToHumanReadable(reward.durationMinutes)}</p>}
+              <div className="text-sm font-bold text-brand-warm">💰 {reward.pointsCost}</div>
+              {reward.type === 'wifi' && <p className="text-xs text-muted">{durationToHumanReadable(reward.durationMinutes)}</p>}
 
               {canManage ? (
-                <div className="reward-admin-actions">
-                  <button
-                    type="button"
-                    className="task-admin-btn"
+                <div className="mt-auto flex justify-center gap-2 pt-2">
+                  <IconButton
+                    icon="mi:edit"
+                    label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
+                    disabled={isDeleteBusy}
                     onClick={() => startEdit(reward)}
+                  />
+                  <IconButton
+                    icon={isDeleteBusy ? '…' : 'mi:delete'}
+                    tone="danger"
+                    label={intl.formatMessage({ id: 'common.action.delete', defaultMessage: 'Delete' })}
                     disabled={isDeleteBusy}
-                    aria-label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    type="button"
-                    className="task-admin-btn danger"
                     onClick={() => void removeReward(reward.id)}
-                    disabled={isDeleteBusy}
-                    aria-label={intl.formatMessage({ id: 'common.action.delete', defaultMessage: 'Delete' })}
-                  >
-                    {isDeleteBusy ? '…' : '🗑'}
-                  </button>
+                  />
                 </div>
               ) : (
-                <motion.button
-                  className="reward-btn"
-                  disabled={!canTeenRedeem}
-                  onClick={() => void buy(reward)}
-                  whileTap={canTeenRedeem ? { scale: 0.9 } : {}}
-                >
-                  {isRedeemBusy
-                    ? '…'
-                    : reward.portalOnly
-                      ? intl.formatMessage({ id: 'shop.action.portalOnly', defaultMessage: 'Via the Wi-Fi portal' })
-                      : canRedeem
-                        ? (coins >= reward.pointsCost
-                          ? intl.formatMessage({ id: 'shop.action.redeem', defaultMessage: 'Redeem' })
-                          : intl.formatMessage({ id: 'shop.action.notEnough', defaultMessage: 'Not enough' }))
-                        : intl.formatMessage({ id: 'shop.action.teenOnly', defaultMessage: 'Teen only' })}
-                </motion.button>
+                <div className="mt-auto w-full pt-2">
+                  <motion.button
+                    type="button"
+                    className="w-full cursor-pointer rounded-xl border-none bg-linear-135 from-sun to-brand-warm p-2.5 font-sans text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:bg-none disabled:text-muted"
+                    disabled={!canTeenRedeem}
+                    onClick={() => void buy(reward)}
+                    whileTap={canTeenRedeem ? { scale: 0.9 } : {}}
+                  >
+                    {isRedeemBusy
+                      ? '…'
+                      : reward.portalOnly
+                        ? intl.formatMessage({ id: 'shop.action.portalOnly', defaultMessage: 'Via the Wi-Fi portal' })
+                        : canRedeem
+                          ? (coins >= reward.pointsCost
+                            ? intl.formatMessage({ id: 'shop.action.redeem', defaultMessage: 'Redeem' })
+                            : intl.formatMessage({ id: 'shop.action.notEnough', defaultMessage: 'Not enough' }))
+                          : intl.formatMessage({ id: 'shop.action.teenOnly', defaultMessage: 'Teen only' })}
+                  </motion.button>
+                </div>
               )}
-            </motion.div>
+            </motion.article>
           );
         })}
       </div>
 
-      {!canRedeem && !canManage ? <p className="role-tip">{intl.formatMessage({ id: 'common.accessUnavailable', defaultMessage: 'Access unavailable.' })}</p> : null}
+      {!canRedeem && !canManage ? <p className="text-center text-[13px] text-muted">{intl.formatMessage({ id: 'common.accessUnavailable', defaultMessage: 'Access unavailable.' })}</p> : null}
 
       <AnimatePresence>
         {purchased && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
+          <CelebrationModal key="purchased" enterFrom={{ scale: 0, y: 50 }}>
             <motion.div
-              className="modal"
-              initial={{ scale: 0, y: 50 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 350, damping: 20 }}
+              className="mb-4 text-[80px]"
+              animate={{ rotate: [0, -10, 10, 0] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
             >
-              <motion.div
-                className="modal-emoji"
-                animate={{ rotate: [0, -10, 10, 0] }}
-                transition={{ duration: 0.5, repeat: Infinity }}
-              >
-                🎁
-              </motion.div>
-              <h3>{intl.formatMessage({ id: 'shop.modal.success', defaultMessage: 'Redemption successful!' })}</h3>
-              <p style={{ color: '#666', marginTop: 4 }}>{intl.formatMessage({ id: 'shop.modal.obtained', defaultMessage: 'You obtained:' })}</p>
-              <div style={{ margin: '12px 0' }}>
-                <AppIcon value={purchased.emoji} className="modal-reward-icon" />
-              </div>
-              <div style={{ fontWeight: 800, fontSize: 20 }}>{purchased.name}</div>
-              {purchased.voucherCode ? (
-                <p className="voucher-code">{intl.formatMessage({ id: 'shop.modal.voucherCode', defaultMessage: 'Code: {code}' }, { code: purchased.voucherCode })}</p>
-              ) : null}
+              🎁
             </motion.div>
-          </motion.div>
+            <h3 className="mb-2 text-[26px] font-black">{intl.formatMessage({ id: 'shop.modal.success', defaultMessage: 'Redemption successful!' })}</h3>
+            <p className="mt-1 text-muted">{intl.formatMessage({ id: 'shop.modal.obtained', defaultMessage: 'You obtained:' })}</p>
+            <div className="my-3">
+              <AppIcon value={purchased.emoji} className="text-[40px]" />
+            </div>
+            <div className="text-xl font-extrabold">{purchased.name}</div>
+            {purchased.voucherCode ? (
+              <p className="mt-3 text-[13px] font-bold text-muted">{intl.formatMessage({ id: 'shop.modal.voucherCode', defaultMessage: 'Code: {code}' }, { code: purchased.voucherCode })}</p>
+            ) : null}
+          </CelebrationModal>
         )}
       </AnimatePresence>
     </div>
