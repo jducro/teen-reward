@@ -85,6 +85,7 @@ export function useRewardState({
                         type: input.type,
                         points_cost: input.pointsCost,
                         duration_minutes: input.durationMinutes,
+                        frequency: input.frequency,
                         emoji: input.emoji,
                     },
                 })) as ApiSuccessPayload;

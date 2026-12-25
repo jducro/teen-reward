@@ -68,6 +68,8 @@ export type HistoryPage<T> = {
 
 export type RewardType = 'physical' | 'wifi';
 
+export type RewardFrequency = 'none' | 'daily' | 'twice_weekly' | 'weekly' | 'monthly';
+
 export type Reward = {
     id: number;
     name: string;
@@ -75,6 +77,12 @@ export type Reward = {
     durationMinutes: number;
     emoji: string;
     type: RewardType;
+    /** How often each teen can redeem it. */
+    frequency: RewardFrequency;
+    /** First day of the next period (YYYY-MM-DD), or null without a limit. */
+    nextPeriodOn: string | null;
+    /** Ids of the teens who must wait for the next period: at most their own id for a teen. */
+    limitReachedBy: number[];
     portalOnly?: boolean;
 };
 
@@ -138,6 +146,7 @@ export type RewardDraft = {
     durationMinutes: number;
     emoji: string;
     type: RewardType;
+    frequency: RewardFrequency;
 };
 
 export type RedeemResult = {

@@ -39,6 +39,7 @@ return [
         'redeemed_for_teen' => 'Récompense « :reward » échangée pour :teen.',
         'teen_not_enough_points' => 'Cet ado n\'a pas assez de points.',
         'only_physical_for_teen' => 'Seules les récompenses physiques peuvent être échangées pour un ado.',
+        'limit_reached' => 'Limite atteinte pour cette récompense. Elle sera de nouveau disponible le :date.',
         'use_portal' => 'Connecte-toi au Wi-Fi invité et choisis ta récompense depuis le portail.',
     ],
     'teen' => [

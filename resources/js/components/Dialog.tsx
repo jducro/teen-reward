@@ -30,7 +30,8 @@ export default function Dialog({ title, children, onClose, wide = false }: Dialo
       ref={dialogRef}
       aria-labelledby={titleId}
       className={`m-auto max-h-[90dvh] overflow-y-auto rounded-panel border-none bg-white p-6 text-ink shadow-panel backdrop:bg-black/50 ${wide ? 'w-[min(980px,calc(100%-2rem))] max-w-none' : 'w-[90%] max-w-100'}`}
-      onClose={onClose}
+      // React also reports the closing of a dialog nested in this one.
+      onClose={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <h3 id={titleId} className="mb-3 text-lg font-extrabold">{title}</h3>
       {children}

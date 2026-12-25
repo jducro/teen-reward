@@ -4,15 +4,13 @@ import { useIntl } from 'react-intl';
 import AppIcon from '../components/AppIcon';
 import Button from '../components/Button';
 import CelebrationModal from '../components/CelebrationModal';
-import { TextField } from '../components/Field';
 import IconButton from '../components/IconButton';
-import IconPicker from '../components/IconPicker';
-import Panel from '../components/Panel';
+import RewardFormDialog from '../components/RewardFormDialog';
 import RewardRedeemDialog from '../components/RewardRedeemDialog';
 import ScreenHeading from '../components/ScreenHeading';
-import { rewardIconOptions } from '../spa/iconOptions';
-import type { PurchasedReward, Reward, RewardDraft, ShopProps } from '../type';
+import type { PurchasedReward, Reward, ShopProps } from '../type';
 import { durationToHumanReadable } from '../utils/date';
+import { nextPeriodLabel, rewardFrequencyLabel } from '../utils/rewardFrequency';
 
 export default function Shop({
   rewards,
@@ -30,15 +28,9 @@ export default function Shop({
 }: ShopProps) {
   const intl = useIntl();
   const [purchased, setPurchased] = useState<PurchasedReward | null>(null);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  // 'new' or the id of the reward being edited.
+  const [formTarget, setFormTarget] = useState<'new' | number | null>(null);
   const [redeemingReward, setRedeemingReward] = useState<Reward | null>(null);
-  const [form, setForm] = useState<RewardDraft>({
-    name: '',
-    pointsCost: 50,
-    durationMinutes: 60,
-    emoji: 'mi:card_giftcard',
-    type: 'physical',
-  });
 
   async function buy(reward: Reward) {
     if (coins < reward.pointsCost || !canRedeem || reward.portalOnly) {
@@ -58,58 +50,12 @@ export default function Shop({
     });
   }
 
-  function startEdit(reward: Reward) {
-    setEditingId(reward.id);
-    setForm({
-      name: reward.name,
-      pointsCost: reward.pointsCost,
-      durationMinutes: reward.durationMinutes,
-      emoji: reward.emoji,
-      type: reward.type,
-    });
-  }
-
-  function resetForm() {
-    setEditingId(null);
-    setForm({
-      name: '',
-      pointsCost: 50,
-      durationMinutes: 60,
-      emoji: 'mi:card_giftcard',
-      type: 'physical',
-    });
-  }
-
-  async function submitParentForm(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const payload: RewardDraft = {
-      name: form.name.trim(),
-      pointsCost: form.pointsCost,
-      durationMinutes: form.durationMinutes,
-      emoji: form.emoji.trim(),
-      type: form.type,
-    };
-
-    const success = editingId
-      ? await onUpdate(editingId, payload)
-      : await onCreate(payload);
-
-    if (success) {
-      resetForm();
-    }
-  }
-
   async function removeReward(rewardId: number) {
     if (!window.confirm(intl.formatMessage({ id: 'shop.confirmDelete', defaultMessage: 'Delete this reward? Its history will be kept.' }))) {
       return;
     }
 
-    const success = await onDelete(rewardId);
-
-    if (success && editingId === rewardId) {
-      resetForm();
-    }
+    await onDelete(rewardId);
   }
 
   return (
@@ -123,86 +69,20 @@ export default function Shop({
       </ScreenHeading>
 
       {canManage ? (
-        <Panel>
-          <form className="grid grid-cols-1 gap-3" onSubmit={submitParentForm}>
-            <div className="grid gap-1.5">
-              <span className="text-[13px] font-bold">{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</span>
-              <IconPicker
-                value={form.emoji}
-                options={rewardIconOptions}
-                onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
-              />
-            </div>
+        <Button className="justify-self-center" onClick={() => setFormTarget('new')}>
+          {intl.formatMessage({ id: 'shop.form.addReward', defaultMessage: 'Add reward' })}
+        </Button>
+      ) : null}
 
-            <fieldset className="m-0 grid min-w-0 gap-1.5 border-none p-0">
-              <legend className="mb-1.5 p-0 text-[13px] font-bold">{intl.formatMessage({ id: 'shop.form.rewardType', defaultMessage: 'Reward type' })}</legend>
-              <div className="flex gap-2">
-                {[
-                  { value: 'physical' as const, label: intl.formatMessage({ id: 'reward.type.physical', defaultMessage: 'Physical' }) },
-                  { value: 'wifi' as const, label: intl.formatMessage({ id: 'reward.type.wifi', defaultMessage: 'WiFi' }) },
-                ].map((type) => (
-                  <button
-                    key={type.value}
-                    type="button"
-                    className={`flex-1 cursor-pointer rounded-xl border-2 border-solid px-3 py-2 font-sans text-sm font-bold ${form.type === type.value ? 'border-brand-warm bg-cream text-brand-warm' : 'border-cream-dark bg-white text-ink'}`}
-                    aria-pressed={form.type === type.value}
-                    onClick={() => setForm((current) => ({ ...current, type: type.value }))}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <TextField
-                id="reward-name"
-                label={intl.formatMessage({ id: 'shop.form.rewardName', defaultMessage: 'Reward name' })}
-                value={form.name}
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                required
-              />
-              <TextField
-                id="reward-cost"
-                label={intl.formatMessage({ id: 'shop.form.pointsCost', defaultMessage: 'Points cost' })}
-                type="number"
-                min={0}
-                value={form.pointsCost}
-                onChange={(event) => setForm((current) => ({ ...current, pointsCost: Number(event.target.value) || 0 }))}
-                required
-              />
-            </div>
-            {form.type === 'wifi' && (
-              <TextField
-                id="reward-duration"
-                label={intl.formatMessage({ id: 'shop.form.durationMinutes', defaultMessage: 'Duration (minutes)' })}
-                type="number"
-                min={1}
-                value={form.durationMinutes}
-                onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) || 1 }))}
-                required
-              />
-            )}
-            <div className="flex flex-wrap gap-2.5">
-              <Button type="submit" disabled={busyKey === 'reward:create' || (editingId !== null && busyKey === `reward:update:${editingId}`)}>
-                {editingId
-                  ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
-                  : intl.formatMessage({ id: 'shop.form.addReward', defaultMessage: 'Add reward' })}
-              </Button>
-              {editingId ? (
-                <Button variant="secondary" onClick={resetForm}>
-                  {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
-                </Button>
-              ) : null}
-            </div>
-          </form>
-        </Panel>
+      {rewards.length === 0 ? (
+        <p className="text-center text-sm font-bold text-muted">{intl.formatMessage({ id: 'shop.empty', defaultMessage: 'No rewards yet.' })}</p>
       ) : null}
 
       <div className="grid grid-cols-2 gap-3.5 min-[900px]:grid-cols-3 min-[1280px]:grid-cols-4">
         {rewards.map((reward, i) => {
           const isRedeemBusy = busyKey === `redeem:${reward.id}`;
-          const canTeenRedeem = canRedeem && coins >= reward.pointsCost && !isRedeemBusy && !reward.portalOnly;
+          const isLimitReached = canRedeem && reward.limitReachedBy.length > 0;
+          const canTeenRedeem = canRedeem && !isLimitReached && coins >= reward.pointsCost && !isRedeemBusy && !reward.portalOnly;
           const isDeleteBusy = busyKey === `reward:delete:${reward.id}`;
 
           return (
@@ -227,6 +107,15 @@ export default function Shop({
               <div className="text-sm font-bold text-brand-warm">💰 {reward.pointsCost}</div>
               {reward.type === 'wifi' && <p className="text-xs text-muted">{durationToHumanReadable(reward.durationMinutes)}</p>}
 
+              {reward.frequency !== 'none' ? (
+                <p className="text-xs text-muted">🔁 {rewardFrequencyLabel(intl, reward.frequency)}</p>
+              ) : null}
+              {isLimitReached ? (
+                <p className="text-xs font-bold text-ink">
+                  {intl.formatMessage({ id: 'shop.availableAgain', defaultMessage: 'Back on {date}' }, { date: nextPeriodLabel(intl, reward) })}
+                </p>
+              ) : null}
+
               {canManage ? (
                 <div className="mt-auto flex flex-wrap justify-center gap-2 pt-2">
                   {reward.type === 'physical' ? (
@@ -238,7 +127,7 @@ export default function Shop({
                     icon="mi:edit"
                     label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
                     disabled={isDeleteBusy}
-                    onClick={() => startEdit(reward)}
+                    onClick={() => setFormTarget(reward.id)}
                   />
                   <IconButton
                     icon={isDeleteBusy ? '…' : 'mi:delete'}
@@ -259,13 +148,15 @@ export default function Shop({
                   >
                     {isRedeemBusy
                       ? '…'
-                      : reward.portalOnly
-                        ? intl.formatMessage({ id: 'shop.action.portalOnly', defaultMessage: 'Via the Wi-Fi portal' })
-                        : canRedeem
-                          ? (coins >= reward.pointsCost
-                            ? intl.formatMessage({ id: 'shop.action.redeem', defaultMessage: 'Redeem' })
-                            : intl.formatMessage({ id: 'shop.action.notEnough', defaultMessage: 'Not enough' }))
-                          : intl.formatMessage({ id: 'shop.action.teenOnly', defaultMessage: 'Teen only' })}
+                      : isLimitReached
+                        ? intl.formatMessage({ id: 'shop.action.limitReached', defaultMessage: 'Already redeemed' })
+                        : reward.portalOnly
+                          ? intl.formatMessage({ id: 'shop.action.portalOnly', defaultMessage: 'Via the Wi-Fi portal' })
+                          : canRedeem
+                            ? (coins >= reward.pointsCost
+                              ? intl.formatMessage({ id: 'shop.action.redeem', defaultMessage: 'Redeem' })
+                              : intl.formatMessage({ id: 'shop.action.notEnough', defaultMessage: 'Not enough' }))
+                            : intl.formatMessage({ id: 'shop.action.teenOnly', defaultMessage: 'Teen only' })}
                   </motion.button>
                 </div>
               )}
@@ -273,6 +164,17 @@ export default function Shop({
           );
         })}
       </div>
+
+      {formTarget !== null ? (
+        <RewardFormDialog
+          reward={rewards.find((reward) => reward.id === formTarget)}
+          busyKey={busyKey}
+          error={error}
+          onCreate={onCreate}
+          onUpdate={onUpdate}
+          onClose={() => setFormTarget(null)}
+        />
+      ) : null}
 
       {redeemingReward ? (
         <RewardRedeemDialog

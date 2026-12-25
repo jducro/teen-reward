@@ -11,6 +11,7 @@ use App\Models\TeenBan;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ClaimService;
+use App\Services\RewardLimitService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
 
 class AppBootstrapController extends Controller
 {
-    public function __invoke(Request $request, ClaimService $claimService): JsonResponse
+    public function __invoke(Request $request, ClaimService $claimService, RewardLimitService $rewardLimitService): JsonResponse
     {
         $user = $request->user();
 
@@ -68,10 +69,14 @@ class AppBootstrapController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $teenIds = $user->role === 'parent' ? $teens->modelKeys() : [$user->id];
+        $rewards = Reward::query()->latest()->get();
+        $recentRedemptions = $rewardLimitService->recentRedemptions($rewards, $teenIds);
+
         $now = Carbon::now();
         $recentClaims = $claimService->recentClaims(
             $chores,
-            $user->role === 'parent' ? $teens->modelKeys() : [$user->id],
+            $teenIds,
             $now,
         );
 
@@ -155,14 +160,15 @@ class AppBootstrapController extends Controller
                 'createdAt' => optional($chore->created_at)->toIso8601String(),
             ])->values(),
             'claims' => $pendingClaims->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
-            'rewards' => Reward::query()
-                ->latest()
-                ->get()
+            'rewards' => $rewards
                 ->map(fn (Reward $reward) => [
                     'id' => $reward->id,
                     'name' => $reward->name,
                     'pointsCost' => $reward->points_cost,
                     'type' => $reward->type,
+                    'frequency' => $reward->frequency,
+                    'nextPeriodOn' => $rewardLimitService->nextPeriodStart($reward)?->toDateString(),
+                    'limitReachedBy' => $rewardLimitService->teensAtLimit($reward, $recentRedemptions),
                     'durationMinutes' => $reward->duration_minutes,
                     'emoji' => $reward->emoji,
                     'portalOnly' => $reward->type === 'wifi' && filled(config('services.unifi.portal_ssid')),
