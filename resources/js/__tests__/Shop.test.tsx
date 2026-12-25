@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, expect, it, vi } from 'vitest';
 import Shop from '../pages/Shop';
@@ -31,6 +31,25 @@ it('lets a teen redeem a reward and shows the voucher', async () => {
 
     expect(onRedeem).toHaveBeenCalledWith(1);
     expect((await screen.findByTestId('celebration')).textContent).toContain('ABC123');
+});
+
+it('keeps the voucher on screen until the backdrop is clicked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+        renderShop();
+        fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+        const celebration = await screen.findByTestId('celebration');
+
+        await act(() => vi.advanceTimersByTimeAsync(10000));
+        fireEvent.click(screen.getByText('Code: ABC123'));
+        await act(() => vi.advanceTimersByTimeAsync(2000));
+        expect(screen.queryByText('Code: ABC123')).not.toBeNull();
+
+        fireEvent.click(celebration);
+        await waitFor(() => expect(screen.queryByText('Code: ABC123')).toBeNull());
+    } finally {
+        vi.useRealTimers();
+    }
 });
 
 it('does not let a teen redeem what they cannot afford', () => {

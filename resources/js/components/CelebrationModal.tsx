@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { motion, type TargetAndTransition } from 'framer-motion';
 
 type CelebrationModalProps = {
@@ -7,8 +7,20 @@ type CelebrationModalProps = {
   children: ReactNode;
 };
 
-/** Short-lived card popping over a dimmed screen after a success. Render it inside AnimatePresence. */
+/** Card popping over a dimmed screen after a success, closed from the backdrop or with Escape. Render it inside AnimatePresence. */
 export default function CelebrationModal({ enterFrom, onDismiss, children }: CelebrationModalProps) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onDismiss?.();
+      }
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onDismiss]);
+
   return (
     <motion.div
       className="fixed inset-0 z-200 flex items-center justify-center bg-black/50 backdrop-blur-xs"

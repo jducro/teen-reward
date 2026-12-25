@@ -51,7 +51,6 @@ export default function Shop({
       emoji: reward.emoji || emojiForReward(reward.name),
       voucherCode: result.voucherCode,
     });
-    setTimeout(() => setPurchased(null), 3000);
   }
 
   function startEdit(reward: Reward) {
@@ -269,7 +268,7 @@ export default function Shop({
 
       <AnimatePresence>
         {purchased && (
-          <CelebrationModal key="purchased" enterFrom={{ scale: 0, y: 50 }}>
+          <CelebrationModal key="purchased" enterFrom={{ scale: 0, y: 50 }} onDismiss={() => setPurchased(null)}>
             <motion.div
               className="mb-4 text-[80px]"
               animate={{ rotate: [0, -10, 10, 0] }}

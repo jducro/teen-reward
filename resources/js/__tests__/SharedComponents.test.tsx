@@ -71,5 +71,8 @@ describe('CelebrationModal', () => {
 
         fireEvent.click(screen.getByTestId('celebration'));
         expect(onDismiss).toHaveBeenCalledTimes(1);
+
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(onDismiss).toHaveBeenCalledTimes(2);
     });
 });
