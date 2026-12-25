@@ -7,6 +7,7 @@ use App\Models\Reward;
 use App\Models\RewardRedemption;
 use App\Models\UniFiSyncLog;
 use App\Models\User;
+use App\Services\RewardLimitService;
 use App\Services\UniFiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 class RewardController extends Controller
 {
-    public function __construct(private UniFiService $unifiService) {}
+    public function __construct(private UniFiService $unifiService, private RewardLimitService $rewardLimitService) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -69,6 +70,10 @@ class RewardController extends Controller
 
             if ($lockedUser->isTemporarilyBanned()) {
                 return $lockedUser->temporaryBanMessage();
+            }
+
+            if ($this->rewardLimitService->isReached($reward, $lockedUser)) {
+                return $this->rewardLimitService->reachedMessage($reward);
             }
 
             if ($lockedUser->points_balance < $reward->points_cost) {
@@ -144,6 +149,10 @@ class RewardController extends Controller
 
             if ($lockedTeen->isTemporarilyBanned()) {
                 return $lockedTeen->temporaryBanMessage();
+            }
+
+            if ($this->rewardLimitService->isReached($reward, $lockedTeen)) {
+                return $this->rewardLimitService->reachedMessage($reward);
             }
 
             if ($lockedTeen->points_balance < $reward->points_cost) {
@@ -222,11 +231,17 @@ class RewardController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:physical,wifi'],
             'points_cost' => ['required', 'integer', 'min:0'],
+            'frequency' => ['sometimes', 'required', Rule::in(Reward::FREQUENCIES)],
             'duration_minutes' => ['required_if:type,wifi', 'nullable', 'integer', 'min:1'],
             'emoji' => ['nullable', 'string', 'max:255'],
         ]);
 
         $data['emoji'] = filled($data['emoji'] ?? null) ? $data['emoji'] : '🎁';
+
+        // Wi-Fi rewards are already bounded by their duration.
+        if ($data['type'] === 'wifi') {
+            $data['frequency'] = 'none';
+        }
 
         return $data;
     }
