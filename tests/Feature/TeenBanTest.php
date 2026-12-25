@@ -94,6 +94,11 @@ class TeenBanTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('message', $expectedMessage);
 
+        $this->actingAs($parent)
+            ->postJson("/api/rewards/{$reward->id}/redeem-for-teen", ['teen_id' => $teen->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $expectedMessage);
+
         $this->assertSame(50, $teen->fresh()->points_balance);
         $this->assertDatabaseMissing('chore_claims', ['user_id' => $teen->id]);
         $this->assertDatabaseMissing('reward_redemptions', ['user_id' => $teen->id]);
