@@ -11,6 +11,7 @@ use App\Services\UniFiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RewardController extends Controller
 {
@@ -121,6 +122,51 @@ class RewardController extends Controller
         ]);
 
         return $this->voucherResponse($voucher['code'], $voucher['expires_at']);
+    }
+
+    /**
+     * Parent-initiated redemption of a physical reward, paid with the teen's points: for a teen who cannot use the app.
+     */
+    public function redeemForTeen(Request $request, Reward $reward): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'parent', 403);
+
+        $validated = $request->validate([
+            'teen_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'teen')],
+        ]);
+
+        if ($reward->type !== 'physical') {
+            return response()->json(['message' => __('messages.reward.only_physical_for_teen')], 422);
+        }
+
+        $teen = DB::transaction(function () use ($validated, $reward): User|string {
+            $lockedTeen = User::query()->lockForUpdate()->findOrFail($validated['teen_id']);
+
+            if ($lockedTeen->isTemporarilyBanned()) {
+                return $lockedTeen->temporaryBanMessage();
+            }
+
+            if ($lockedTeen->points_balance < $reward->points_cost) {
+                return __('messages.reward.teen_not_enough_points');
+            }
+
+            $lockedTeen->decrement('points_balance', $reward->points_cost);
+            $lockedTeen->redemptions()->create([
+                'reward_id' => $reward->id,
+                'status' => 'fulfilled',
+                'redeemed_at' => now(),
+            ]);
+
+            return $lockedTeen;
+        });
+
+        if (is_string($teen)) {
+            return response()->json(['message' => $teen], 422);
+        }
+
+        return response()->json([
+            'message' => __('messages.reward.redeemed_for_teen', ['reward' => $reward->name, 'teen' => $teen->name]),
+        ], 201);
     }
 
     /**

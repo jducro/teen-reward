@@ -240,11 +240,14 @@ export type TasksProps = {
 
 export type ShopProps = {
     rewards: Reward[];
+    teens: Teen[];
+    error?: string;
     coins: number;
     canRedeem: boolean;
     canManage: boolean;
     busyKey: string;
     onRedeem: (rewardId: number) => Promise<RedeemResult>;
+    onRedeemForTeen: (rewardId: number, teenId: number) => Promise<boolean>;
     onCreate: (input: RewardDraft) => Promise<boolean>;
     onUpdate: (rewardId: number, input: RewardDraft) => Promise<boolean>;
     onDelete: (rewardId: number) => Promise<boolean>;
