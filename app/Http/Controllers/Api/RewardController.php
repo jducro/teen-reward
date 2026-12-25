@@ -125,9 +125,9 @@ class RewardController extends Controller
     }
 
     /**
-     * Parent-initiated gift of a physical reward: the teen's points are left untouched, even during a ban.
+     * Parent-initiated redemption of a physical reward, paid with the teen's points: for a teen who cannot use the app.
      */
-    public function give(Request $request, Reward $reward): JsonResponse
+    public function redeemForTeen(Request $request, Reward $reward): JsonResponse
     {
         abort_unless($request->user()?->role === 'parent', 403);
 
@@ -136,20 +136,36 @@ class RewardController extends Controller
         ]);
 
         if ($reward->type !== 'physical') {
-            return response()->json(['message' => __('messages.reward.only_physical_given')], 422);
+            return response()->json(['message' => __('messages.reward.only_physical_for_teen')], 422);
         }
 
-        $teen = User::query()->findOrFail($validated['teen_id']);
+        $teen = DB::transaction(function () use ($validated, $reward): User|string {
+            $lockedTeen = User::query()->lockForUpdate()->findOrFail($validated['teen_id']);
 
-        $teen->redemptions()->create([
-            'reward_id' => $reward->id,
-            'given_by' => $request->user()->id,
-            'status' => 'fulfilled',
-            'redeemed_at' => now(),
-        ]);
+            if ($lockedTeen->isTemporarilyBanned()) {
+                return $lockedTeen->temporaryBanMessage();
+            }
+
+            if ($lockedTeen->points_balance < $reward->points_cost) {
+                return __('messages.reward.teen_not_enough_points');
+            }
+
+            $lockedTeen->decrement('points_balance', $reward->points_cost);
+            $lockedTeen->redemptions()->create([
+                'reward_id' => $reward->id,
+                'status' => 'fulfilled',
+                'redeemed_at' => now(),
+            ]);
+
+            return $lockedTeen;
+        });
+
+        if (is_string($teen)) {
+            return response()->json(['message' => $teen], 422);
+        }
 
         return response()->json([
-            'message' => __('messages.reward.given', ['reward' => $reward->name, 'teen' => $teen->name]),
+            'message' => __('messages.reward.redeemed_for_teen', ['reward' => $reward->name, 'teen' => $teen->name]),
         ], 201);
     }
 

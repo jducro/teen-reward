@@ -36,8 +36,9 @@ return [
         'redeemed' => 'Reward redeemed.',
         'redeemed_with_voucher' => 'Reward redeemed. Voucher: :voucher',
         'voucher_failed' => 'The Wi-Fi voucher could not be generated. Your points were refunded, please try again later.',
-        'given' => ':reward was given to :teen.',
-        'only_physical_given' => 'Only physical rewards can be given.',
+        'redeemed_for_teen' => ':reward was redeemed for :teen.',
+        'teen_not_enough_points' => 'This teen does not have enough points.',
+        'only_physical_for_teen' => 'Only physical rewards can be redeemed for a teen.',
         'use_portal' => 'Connect to the guest Wi-Fi and choose your reward from the portal.',
     ],
     'teen' => [

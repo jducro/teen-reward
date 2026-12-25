@@ -119,7 +119,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                             canManage={app.isParent}
                             busyKey={app.busyKey}
                             onRedeem={app.redeemReward}
-                            onGive={app.giveReward}
+                            onRedeemForTeen={app.redeemRewardForTeen}
                             onCreate={app.createReward}
                             onUpdate={app.updateReward}
                             onDelete={app.deleteReward}

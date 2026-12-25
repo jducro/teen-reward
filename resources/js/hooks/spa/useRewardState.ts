@@ -46,14 +46,14 @@ export function useRewardState({
         };
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
-    const giveReward = useCallback(async (rewardId: number, teenId: number) => {
+    const redeemRewardForTeen = useCallback(async (rewardId: number, teenId: number) => {
         const result = await runSpaAction({
-            busyKey: `reward:give:${rewardId}`,
+            busyKey: `reward:redeem-for-teen:${rewardId}`,
             setBusyKey,
             setPanelError,
             setNotice,
             action: async () => {
-                const response = (await request(`/api/rewards/${rewardId}/give`, {
+                const response = (await request(`/api/rewards/${rewardId}/redeem-for-teen`, {
                     method: 'POST',
                     body: { teen_id: teenId },
                 })) as ApiSuccessPayload;
@@ -125,7 +125,7 @@ export function useRewardState({
 
     return {
         redeemReward,
-        giveReward,
+        redeemRewardForTeen,
         createReward,
         updateReward,
         deleteReward,

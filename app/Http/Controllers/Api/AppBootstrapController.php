@@ -48,7 +48,6 @@ class AppBootstrapController extends Controller
 
         $rewardsRedeemed = RewardRedemption::query()
             ->where('status', 'fulfilled')
-            ->whereNull('given_by')
             ->when($user->role !== 'parent', fn ($query) => $query->where('user_id', $user->id))
             ->count();
 

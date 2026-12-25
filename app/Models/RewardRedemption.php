@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property Reward|null $reward
  * @property User|null $user
- * @property User|null $giver
  */
 class RewardRedemption extends Model
 {
@@ -33,12 +32,6 @@ class RewardRedemption extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /** The parent who gave the reward, or null when the teen redeemed it. */
-    public function giver(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'given_by');
     }
 
     public function device(): BelongsTo

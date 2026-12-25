@@ -59,8 +59,6 @@ export type Redemption = {
     redeemedAt: string | null;
     user: { id: number; name: string } | null;
     reward: { id: number; name: string } | null;
-    /** The parent who gave it, or null when the teen redeemed it. */
-    givenBy: { id: number; name: string } | null;
 };
 
 export type HistoryPage<T> = {
@@ -249,7 +247,7 @@ export type ShopProps = {
     canManage: boolean;
     busyKey: string;
     onRedeem: (rewardId: number) => Promise<RedeemResult>;
-    onGive: (rewardId: number, teenId: number) => Promise<boolean>;
+    onRedeemForTeen: (rewardId: number, teenId: number) => Promise<boolean>;
     onCreate: (input: RewardDraft) => Promise<boolean>;
     onUpdate: (rewardId: number, input: RewardDraft) => Promise<boolean>;
     onDelete: (rewardId: number) => Promise<boolean>;

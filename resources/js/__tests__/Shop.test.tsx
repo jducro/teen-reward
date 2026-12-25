@@ -11,13 +11,13 @@ afterEach(cleanup);
 
 const cinema: Reward = { id: 1, name: 'Cinema', pointsCost: 50, durationMinutes: 60, emoji: '🎬', type: 'physical' };
 
-const alice: Teen = { id: 7, name: 'Alice', email: 'alice@example.com', pointsBalance: 5, ban: null };
-const bob: Teen = { ...alice, id: 8, name: 'Bob' };
+const alice: Teen = { id: 7, name: 'Alice', email: 'alice@example.com', pointsBalance: 80, ban: null };
+const bob: Teen = { ...alice, id: 8, name: 'Bob', pointsBalance: 20 };
 
 function renderShop(props: Partial<Parameters<typeof Shop>[0]> = {}) {
     const handlers = {
         onRedeem: vi.fn().mockResolvedValue({ ok: true, voucherCode: 'ABC123' }),
-        onGive: vi.fn().mockResolvedValue(true),
+        onRedeemForTeen: vi.fn().mockResolvedValue(true),
         onCreate: vi.fn().mockResolvedValue(true),
         onUpdate: vi.fn().mockResolvedValue(true),
         onDelete: vi.fn().mockResolvedValue(true),
@@ -90,33 +90,43 @@ it('lets a parent edit a reward, then delete it once confirmed', async () => {
     confirm.mockRestore();
 });
 
-it('lets a parent give a physical reward to the teen they choose', async () => {
-    const { onGive } = renderShop({ canManage: true, canRedeem: false });
+it("lets a parent spend a teen's points on a physical reward", async () => {
+    const { onRedeemForTeen, onRedeem } = renderShop({ canManage: true, canRedeem: false });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Give' }));
-    expect((screen.getByRole('button', { name: 'Give the reward' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    const confirm = screen.getByRole('button', { name: 'Spend 50 points' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
 
-    fireEvent.change(screen.getByLabelText('Give to'), { target: { value: '8' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Give the reward' }));
+    fireEvent.change(screen.getByLabelText('With the points of'), { target: { value: '7' } });
+    expect(screen.getByText('Alice will have 30 points left.')).toBeTruthy();
+    fireEvent.click(confirm);
 
-    expect(onGive).toHaveBeenCalledWith(1, 8);
-    await waitFor(() => expect(screen.queryByLabelText('Give to')).toBeNull());
+    expect(onRedeemForTeen).toHaveBeenCalledWith(1, 7);
+    expect(onRedeem).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText('With the points of')).toBeNull());
 });
 
-it('keeps the gift dialog open with the error when giving fails', async () => {
-    renderShop({ canManage: true, canRedeem: false, teens: [alice], error: 'Server down', onGive: vi.fn().mockResolvedValue(false) });
+it('does not let a parent spend points the teen does not have', () => {
+    renderShop({ canManage: true, canRedeem: false });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Give' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Give the reward' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    fireEvent.change(screen.getByLabelText('With the points of'), { target: { value: '8' } });
+
+    expect(screen.getByText('Bob is 30 points short.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Spend 50 points' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('keeps the dialog open with the error when the redemption fails', async () => {
+    renderShop({ canManage: true, canRedeem: false, teens: [alice], error: 'Server down', onRedeemForTeen: vi.fn().mockResolvedValue(false) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spend 50 points' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('Server down');
 });
 
-it('only offers to give physical rewards, and only to parents', () => {
+it('does not let a parent redeem a Wi-Fi reward', () => {
     renderShop({ canManage: true, canRedeem: false, rewards: [{ ...cinema, type: 'wifi' }] });
-    expect(screen.queryByRole('button', { name: 'Give' })).toBeNull();
-    cleanup();
 
-    renderShop();
-    expect(screen.queryByRole('button', { name: 'Give' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Redeem' })).toBeNull();
 });

@@ -101,11 +101,7 @@ export default function Activity({ teens, isParent }: ActivityProps) {
               {isParent && redemption.user?.name ? `${redemption.user.name} • ` : ''}
               {redemption.redeemedAt ? intlFormat(redemption.redeemedAt, dateFormat) : ''}
             </>}
-            badge={redemption.givenBy ? (
-              <div className="text-xs font-bold text-success">
-                {intl.formatMessage({ id: 'redemptions.givenBy', defaultMessage: '🎁 Given by {name}' }, { name: redemption.givenBy.name })}
-              </div>
-            ) : redemption.voucherCode ? (
+            badge={redemption.voucherCode ? (
               <div className="text-xs">
                 {intl.formatMessage({ id: 'redemptions.voucherCode.label', defaultMessage: 'Voucher code' })}{' '}
                 <code className="rounded bg-white px-2 py-1 text-sm font-bold break-all">{redemption.voucherCode}</code>

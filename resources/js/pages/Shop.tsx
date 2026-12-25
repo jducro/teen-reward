@@ -8,7 +8,7 @@ import { TextField } from '../components/Field';
 import IconButton from '../components/IconButton';
 import IconPicker from '../components/IconPicker';
 import Panel from '../components/Panel';
-import RewardGiveDialog from '../components/RewardGiveDialog';
+import RewardRedeemDialog from '../components/RewardRedeemDialog';
 import ScreenHeading from '../components/ScreenHeading';
 import { rewardIconOptions } from '../spa/iconOptions';
 import type { PurchasedReward, Reward, RewardDraft, ShopProps } from '../type';
@@ -23,7 +23,7 @@ export default function Shop({
   canManage,
   busyKey,
   onRedeem,
-  onGive,
+  onRedeemForTeen,
   onCreate,
   onUpdate,
   onDelete,
@@ -31,7 +31,7 @@ export default function Shop({
   const intl = useIntl();
   const [purchased, setPurchased] = useState<PurchasedReward | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [givenReward, setGivenReward] = useState<Reward | null>(null);
+  const [redeemingReward, setRedeemingReward] = useState<Reward | null>(null);
   const [form, setForm] = useState<RewardDraft>({
     name: '',
     pointsCost: 50,
@@ -230,8 +230,8 @@ export default function Shop({
               {canManage ? (
                 <div className="mt-auto flex flex-wrap justify-center gap-2 pt-2">
                   {reward.type === 'physical' ? (
-                    <Button variant="approve" className="w-full" disabled={isDeleteBusy} onClick={() => setGivenReward(reward)}>
-                      {intl.formatMessage({ id: 'shop.action.give', defaultMessage: 'Give' })}
+                    <Button variant="approve" className="w-full" disabled={isDeleteBusy} onClick={() => setRedeemingReward(reward)}>
+                      {intl.formatMessage({ id: 'shop.action.redeem', defaultMessage: 'Redeem' })}
                     </Button>
                   ) : null}
                   <IconButton
@@ -274,14 +274,14 @@ export default function Shop({
         })}
       </div>
 
-      {givenReward ? (
-        <RewardGiveDialog
-          reward={givenReward}
+      {redeemingReward ? (
+        <RewardRedeemDialog
+          reward={redeemingReward}
           teens={teens}
-          busy={busyKey === `reward:give:${givenReward.id}`}
+          busy={busyKey === `reward:redeem-for-teen:${redeemingReward.id}`}
           error={error}
-          onGive={onGive}
-          onClose={() => setGivenReward(null)}
+          onRedeem={onRedeemForTeen}
+          onClose={() => setRedeemingReward(null)}
         />
       ) : null}
 
