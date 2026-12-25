@@ -23,14 +23,14 @@ export default function AppIcon({ value, fallback, className = '' }: AppIconProp
 
   if (isMaterialIcon(iconToken)) {
     return (
-      <span className={`icon-glyph material-symbols-rounded ${className}`.trim()}>
+      <span className={`inline-flex items-center justify-center leading-none material-symbol ${className}`.trim()}>
         {iconToken.slice(3)}
       </span>
     );
   }
 
   return (
-    <span className={`icon-glyph ${className}`.trim()}>
+    <span className={`inline-flex items-center justify-center leading-none ${className}`.trim()}>
       {iconToken}
     </span>
   );
