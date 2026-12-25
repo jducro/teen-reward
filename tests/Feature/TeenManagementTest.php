@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class TeenManagementTest extends TestCase
@@ -164,5 +165,68 @@ class TeenManagementTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $otherParent->id,
         ]);
+    }
+
+    public function test_parent_can_create_teens_who_do_not_sign_in(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+
+        foreach (['Leo', 'Mia'] as $name) {
+            $this->actingAs($parent)
+                ->postJson('/api/teens', ['name' => $name, 'email' => '', 'points_balance' => 5, 'password' => '', 'password_confirmation' => ''])
+                ->assertCreated();
+        }
+
+        $this->assertSame(2, User::query()->where('role', 'teen')->whereNull('email')->whereNull('password')->count());
+        $this->getJson('/api/bootstrap')->assertJsonFragment(['name' => 'Leo', 'email' => null, 'pointsBalance' => 5]);
+    }
+
+    public function test_email_and_password_go_together(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->withoutSignIn()->create(['role' => 'teen']);
+        $emailOnly = ['name' => 'Leo', 'points_balance' => 0, 'email' => 'leo@example.com'];
+        $passwordOnly = ['name' => 'Leo', 'points_balance' => 0, 'email' => null, 'password' => 'password-123', 'password_confirmation' => 'password-123'];
+
+        $this->actingAs($parent);
+        $this->postJson('/api/teens', $emailOnly)->assertJsonValidationErrors('password');
+        $this->postJson('/api/teens', $passwordOnly)->assertJsonValidationErrors('email');
+        $this->putJson("/api/teens/{$teen->id}", $emailOnly)->assertJsonValidationErrors('password');
+        $this->putJson("/api/teens/{$teen->id}", $passwordOnly)->assertJsonValidationErrors('email');
+        $this->putJson("/api/teens/{$teen->id}", ['name' => 'Leo', 'points_balance' => 0])->assertJsonValidationErrors('email');
+
+        $this->assertNull($teen->fresh()->email);
+    }
+
+    public function test_parent_can_let_a_managed_teen_sign_in_later(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->withoutSignIn()->create(['role' => 'teen', 'points_balance' => 40]);
+
+        $this->actingAs($parent)->putJson("/api/teens/{$teen->id}", [
+            'name' => 'Leo', 'points_balance' => 40, 'email' => 'leo@example.com',
+            'password' => 'password-123', 'password_confirmation' => 'password-123',
+        ])->assertOk();
+
+        $this->assertTrue(Auth::validate(['email' => 'leo@example.com', 'password' => 'password-123']));
+        $this->assertSame(40, $teen->fresh()->points_balance);
+    }
+
+    public function test_removing_the_email_removes_every_way_to_sign_in_but_keeps_the_points(): void
+    {
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 40]);
+        $teen->passkeys()->create(['name' => 'Phone', 'credential_id' => 'credential', 'credential' => ['id' => 'credential']]);
+
+        $this->actingAs($parent)
+            ->putJson("/api/teens/{$teen->id}", ['name' => $teen->name, 'email' => '', 'points_balance' => 40])
+            ->assertOk();
+
+        $teen->refresh();
+        $this->assertNull($teen->email);
+        $this->assertNull($teen->password);
+        $this->assertNull($teen->remember_token);
+        $this->assertSame(0, $teen->passkeys()->count());
+        $this->assertSame(40, $teen->points_balance);
     }
 }
