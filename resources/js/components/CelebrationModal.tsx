@@ -25,6 +25,7 @@ export default function CelebrationModal({ enterFrom, onDismiss, children }: Cel
         animate={{ scale: 1, rotate: 0, y: 0 }}
         exit={{ scale: 0 }}
         transition={{ type: 'spring', stiffness: 380, damping: 20 }}
+        onClick={(event) => event.stopPropagation()}
       >
         {children}
       </motion.div>
