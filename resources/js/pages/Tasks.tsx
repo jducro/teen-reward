@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import AppIcon from '../components/AppIcon';
+import Button from '../components/Button';
+import CelebrationModal from '../components/CelebrationModal';
+import { SelectField, TextAreaField, TextField } from '../components/Field';
+import IconButton from '../components/IconButton';
 import IconPicker from '../components/IconPicker';
+import Panel from '../components/Panel';
+import ScreenHeading from '../components/ScreenHeading';
+import StatusBadge from '../components/StatusBadge';
 import { choreIconOptions } from '../spa/iconOptions';
 import type { Claim, Chore, ChoreDraft, DoneTask, TasksProps } from '../type';
 
@@ -11,7 +18,7 @@ const coinEmojis = ['💰', '🪙', '✨', '⭐', '💎'];
 
 function CoinBurst({ x, y }: { x: number; y: number }) {
   return (
-    <div className="coin-burst">
+    <div className="pointer-events-none fixed inset-0 z-300" aria-hidden="true">
       {coinEmojis.map((emoji, i) => (
         <motion.div
           key={i}
@@ -149,164 +156,144 @@ export default function Tasks({
     }
   }
 
+  const filterLabels = {
+    all: `✨ ${intl.formatMessage({ id: 'tasks.filter.all', defaultMessage: 'All' })}`,
+    quick: `⚡ ${intl.formatMessage({ id: 'tasks.filter.quick', defaultMessage: 'Quick' })}`,
+    fun: `🎮 ${intl.formatMessage({ id: 'tasks.filter.fun', defaultMessage: 'Fun' })}`,
+    big: `💪 ${intl.formatMessage({ id: 'tasks.filter.big', defaultMessage: 'Big reward' })}`,
+  };
+
   return (
-    <div className="tasks-page">
-      <div className="tasks-header">
-        <h2>
-          🧹 {canManage
-            ? intl.formatMessage({ id: 'tasks.title.parent', defaultMessage: 'Missions' })
-            : intl.formatMessage({ id: 'tasks.title', defaultMessage: 'My Missions' })}
-        </h2>
-        <p style={{ color: '#999', marginTop: 6 }}>
-          {canManage
-            ? intl.formatMessage({ id: 'tasks.subtitle.parent', defaultMessage: 'Create, edit and delete missions' })
-            : intl.formatMessage({ id: 'tasks.subtitle.teen', defaultMessage: '{coins} ChoreCoins earned' }, { coins })}
-        </p>
-      </div>
+    <div className="grid grid-cols-1 gap-4">
+      <ScreenHeading
+        title={<>🧹 {canManage
+          ? intl.formatMessage({ id: 'tasks.title.parent', defaultMessage: 'Missions' })
+          : intl.formatMessage({ id: 'tasks.title', defaultMessage: 'My Missions' })}</>}
+      >
+        {canManage
+          ? intl.formatMessage({ id: 'tasks.subtitle.parent', defaultMessage: 'Create, edit and delete missions' })
+          : intl.formatMessage({ id: 'tasks.subtitle.teen', defaultMessage: '{coins} ChoreCoins earned' }, { coins })}
+      </ScreenHeading>
 
       {canManage ? (
-        <form className="crud-panel" onSubmit={submitParentForm}>
-          <div className="form-field">
-            <label>{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</label>
-            <IconPicker
-              value={form.emoji}
-              options={choreIconOptions}
-              onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
-            />
-          </div>
+        <Panel>
+          <form className="grid grid-cols-1 gap-3" onSubmit={submitParentForm}>
+            <div className="grid gap-1.5">
+              <span className="text-[13px] font-bold">{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</span>
+              <IconPicker
+                value={form.emoji}
+                options={choreIconOptions}
+                onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
+              />
+            </div>
 
-          <div className="crud-row">
-            <div className="form-field">
-              <label htmlFor="task-title">{intl.formatMessage({ id: 'tasks.form.missionTitle', defaultMessage: 'Mission title' })}</label>
-              <input
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField
                 id="task-title"
-                className="crud-input"
+                label={intl.formatMessage({ id: 'tasks.form.missionTitle', defaultMessage: 'Mission title' })}
                 value={form.title}
                 onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
                 required
               />
-            </div>
-            <div className="form-field">
-              <label htmlFor="task-points">{intl.formatMessage({ id: 'field.points', defaultMessage: 'Points' })}</label>
-              <input
+              <TextField
                 id="task-points"
-                className="crud-input"
+                label={intl.formatMessage({ id: 'field.points', defaultMessage: 'Points' })}
                 type="number"
                 min={0}
                 value={form.pointsValue}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, pointsValue: Number(event.target.value) || 0 }))
-                }
+                onChange={(event) => setForm((current) => ({ ...current, pointsValue: Number(event.target.value) || 0 }))}
                 required
               />
             </div>
-          </div>
-          <div className="form-field">
-            <label htmlFor="task-category">{intl.formatMessage({ id: 'tasks.form.category', defaultMessage: 'Category' })}</label>
-            <select
+            <SelectField
               id="task-category"
-              className="crud-input"
+              label={intl.formatMessage({ id: 'tasks.form.category', defaultMessage: 'Category' })}
               value={form.category}
               onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as ChoreDraft['category'] }))}
             >
               <option value="quick">{intl.formatMessage({ id: 'tasks.category.quick', defaultMessage: 'Quick' })}</option>
               <option value="fun">{intl.formatMessage({ id: 'tasks.category.fun', defaultMessage: 'Fun' })}</option>
               <option value="big">{intl.formatMessage({ id: 'tasks.category.big', defaultMessage: 'Big reward' })}</option>
-            </select>
-          </div>
-          <div className="form-field">
-            <label htmlFor="task-recurrence">{intl.formatMessage({ id: 'field.recurrence', defaultMessage: 'Frequency' })}</label>
-            <select
-              id="task-recurrence"
-              className="crud-input"
-              value={form.recurrenceType}
-              onChange={(event) => setForm((current) => ({ ...current, recurrenceType: event.target.value as ChoreDraft['recurrenceType'] }))}
-            >
-              <option value="none">{intl.formatMessage({ id: 'recurrence.none', defaultMessage: 'No limit' })}</option>
-              <option value="daily">{intl.formatMessage({ id: 'recurrence.daily', defaultMessage: 'Daily' })}</option>
-              <option value="weekly">{intl.formatMessage({ id: 'recurrence.weekly', defaultMessage: 'Weekly' })}</option>
-              <option value="monthly">{intl.formatMessage({ id: 'recurrence.monthly', defaultMessage: 'Monthly' })}</option>
-              <option value="custom">{intl.formatMessage({ id: 'recurrence.custom', defaultMessage: 'Custom' })}</option>
-            </select>
-            <p className="crud-hint">
-              {intl.formatMessage({
-                id: 'tasks.form.recurrenceHelp',
-                defaultMessage: 'The task becomes available again at the start of the next period. No limit allows repeated attribution at any time.',
-              })}
-            </p>
-          </div>
-          {form.recurrenceType === 'custom' ? (
-            <div className="crud-row">
-              <div className="form-field">
-                <label htmlFor="task-recurrence-interval">{intl.formatMessage({ id: 'field.interval', defaultMessage: 'Repeat every' })}</label>
-                <input
+            </SelectField>
+            <div className="grid grid-cols-1 gap-1.5">
+              <SelectField
+                id="task-recurrence"
+                label={intl.formatMessage({ id: 'field.recurrence', defaultMessage: 'Frequency' })}
+                value={form.recurrenceType}
+                onChange={(event) => setForm((current) => ({ ...current, recurrenceType: event.target.value as ChoreDraft['recurrenceType'] }))}
+              >
+                <option value="none">{intl.formatMessage({ id: 'recurrence.none', defaultMessage: 'No limit' })}</option>
+                <option value="daily">{intl.formatMessage({ id: 'recurrence.daily', defaultMessage: 'Daily' })}</option>
+                <option value="weekly">{intl.formatMessage({ id: 'recurrence.weekly', defaultMessage: 'Weekly' })}</option>
+                <option value="monthly">{intl.formatMessage({ id: 'recurrence.monthly', defaultMessage: 'Monthly' })}</option>
+                <option value="custom">{intl.formatMessage({ id: 'recurrence.custom', defaultMessage: 'Custom' })}</option>
+              </SelectField>
+              <p className="text-xs text-muted">
+                {intl.formatMessage({
+                  id: 'tasks.form.recurrenceHelp',
+                  defaultMessage: 'The task becomes available again at the start of the next period. No limit allows repeated attribution at any time.',
+                })}
+              </p>
+            </div>
+            {form.recurrenceType === 'custom' ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <TextField
                   id="task-recurrence-interval"
-                  className="crud-input"
+                  label={intl.formatMessage({ id: 'field.interval', defaultMessage: 'Repeat every' })}
                   type="number"
                   min={1}
                   value={form.recurrenceInterval}
                   onChange={(event) => setForm((current) => ({ ...current, recurrenceInterval: Math.max(1, Number(event.target.value) || 1) }))}
                 />
-              </div>
-              <div className="form-field">
-                <label htmlFor="task-recurrence-unit">{intl.formatMessage({ id: 'field.unit', defaultMessage: 'Unit' })}</label>
-                <select
+                <SelectField
                   id="task-recurrence-unit"
-                  className="crud-input"
+                  label={intl.formatMessage({ id: 'field.unit', defaultMessage: 'Unit' })}
                   value={form.recurrenceUnit}
                   onChange={(event) => setForm((current) => ({ ...current, recurrenceUnit: event.target.value as ChoreDraft['recurrenceUnit'] }))}
                 >
                   <option value="days">{intl.formatMessage({ id: 'unit.days', defaultMessage: 'Days' })}</option>
                   <option value="weeks">{intl.formatMessage({ id: 'unit.weeks', defaultMessage: 'Weeks' })}</option>
                   <option value="months">{intl.formatMessage({ id: 'unit.months', defaultMessage: 'Months' })}</option>
-                </select>
+                </SelectField>
               </div>
-            </div>
-          ) : null}
-          <div className="form-field">
-            <label htmlFor="task-description">{intl.formatMessage({ id: 'tasks.form.descriptionOptional', defaultMessage: 'Description (optional)' })}</label>
-            <textarea
+            ) : null}
+            <TextAreaField
               id="task-description"
-              className="crud-textarea"
+              label={intl.formatMessage({ id: 'tasks.form.descriptionOptional', defaultMessage: 'Description (optional)' })}
               value={form.description}
               onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
             />
-          </div>
-          <div className="crud-actions">
-            <button type="submit" className="crud-submit-btn" disabled={busyKey === 'chore:create' || (editingId !== null && busyKey === `chore:update:${editingId}`)}>
-              {editingId
-                ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
-                : intl.formatMessage({ id: 'tasks.form.addMission', defaultMessage: 'Add mission' })}
-            </button>
-            {editingId ? (
-              <button type="button" className="crud-cancel-btn" onClick={resetForm}>
-                {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
-              </button>
-            ) : null}
-          </div>
-        </form>
+            <div className="flex flex-wrap gap-2.5">
+              <Button type="submit" disabled={busyKey === 'chore:create' || (editingId !== null && busyKey === `chore:update:${editingId}`)}>
+                {editingId
+                  ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
+                  : intl.formatMessage({ id: 'tasks.form.addMission', defaultMessage: 'Add mission' })}
+              </Button>
+              {editingId ? (
+                <Button variant="secondary" onClick={resetForm}>
+                  {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        </Panel>
       ) : null}
 
-      <div className="filter-tabs">
+      <div className="flex gap-2.5 overflow-x-auto p-1">
         {FILTERS.map((f) => (
           <button
             key={f}
-            className={`filter-tab ${filter === f ? 'active' : ''}`}
-            onClick={() => setFilter(f)}
             type="button"
+            className={`cursor-pointer rounded-full border-2 border-solid border-sun px-4.5 py-2 font-sans text-sm font-bold whitespace-nowrap text-ink ${filter === f ? 'bg-sun' : 'bg-white'}`}
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
           >
-            {f === 'all'
-              ? `✨ ${intl.formatMessage({ id: 'tasks.filter.all', defaultMessage: 'All' })}`
-              : f === 'quick'
-                ? `⚡ ${intl.formatMessage({ id: 'tasks.filter.quick', defaultMessage: 'Quick' })}`
-                : f === 'fun'
-                  ? `🎮 ${intl.formatMessage({ id: 'tasks.filter.fun', defaultMessage: 'Fun' })}`
-                  : `💪 ${intl.formatMessage({ id: 'tasks.filter.big', defaultMessage: 'Big reward' })}`}
+            {filterLabels[f]}
           </button>
         ))}
       </div>
 
-      <div className="task-list">
+      <div className="grid grid-cols-1 gap-3.5 min-[900px]:grid-cols-2 min-[1280px]:grid-cols-3">
         <AnimatePresence>
           {filtered.map((task, i) => {
             const status = task.currentClaimStatus ?? undefined;
@@ -318,62 +305,52 @@ export default function Tasks({
             const isDeleteBusy = busyKey === `chore:delete:${task.id}`;
 
             return (
-              <motion.div
+              <motion.article
                 key={task.id}
-                className="task-card"
+                className="flex items-center gap-3 rounded-panel border-2 border-solid border-transparent bg-white p-4 text-ink shadow-panel hover:border-sun"
                 initial={{ opacity: 0, x: -30 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 30 }}
                 transition={{ delay: i * 0.06 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
               >
-                <div className="task-icon">
-                  <AppIcon
-                    value={task.emoji}
-                    fallback={iconForChore(task.title)}
-                    className="task-icon-glyph"
-                  />
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-cream">
+                  <AppIcon value={task.emoji} fallback={iconForChore(task.title)} className="text-[38px]" />
                 </div>
-                <div className="task-info">
-                  <div className="task-name">{task.title}</div>
-                  <div className="task-meta">
-                    <span className="task-coins">+{task.pointsValue} 💰</span>
+                <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+                  <div className="text-lg font-extrabold wrap-anywhere">{task.title}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-sun px-2.5 py-1 text-[13px] font-bold">+{task.pointsValue} 💰</span>
                     {canManage ? (
-                      <span className="task-status available">{recurrenceLabel(task, intl)}</span>
+                      <StatusBadge status="recurrence">{recurrenceLabel(task, intl)}</StatusBadge>
                     ) : (
-                      <span className={`task-status ${isUnlimited ? 'available' : status ?? 'available'}`}>
+                      <StatusBadge status={isUnlimited ? 'available' : status ?? 'available'}>
                         {statusLabel(isUnlimited ? undefined : status, intl)}
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
-                  {task.description ? <p className="task-description">{task.description}</p> : null}
+                  {task.description ? <p className="text-[13px] wrap-anywhere text-muted">{task.description}</p> : null}
                 </div>
 
                 {canManage ? (
-                  <div className="task-admin-actions">
-                    <button
-                      type="button"
-                      className="task-admin-btn"
-                      onClick={() => startEdit(task)}
+                  <div className="flex shrink-0 gap-2">
+                    <IconButton
+                      icon="mi:edit"
+                      label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
                       disabled={isUpdateBusy || isDeleteBusy}
-                      aria-label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      type="button"
-                      className="task-admin-btn danger"
-                      onClick={() => void removeTask(task.id)}
+                      onClick={() => startEdit(task)}
+                    />
+                    <IconButton
+                      icon={isDeleteBusy ? '…' : 'mi:delete'}
+                      tone="danger"
+                      label={intl.formatMessage({ id: 'common.action.delete', defaultMessage: 'Delete' })}
                       disabled={isDeleteBusy}
-                      aria-label={intl.formatMessage({ id: 'common.action.delete', defaultMessage: 'Delete' })}
-                    >
-                      {isDeleteBusy ? '…' : '🗑'}
-                    </button>
+                      onClick={() => void removeTask(task.id)}
+                    />
                   </div>
                 ) : (
                   <motion.button
-                    className="task-action"
+                    type="button"
+                    className="size-11 shrink-0 cursor-pointer rounded-full border-none bg-linear-135 from-brand to-brand-warm text-xl text-white disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:bg-none disabled:opacity-70"
                     onClick={(event) => void complete(task, event)}
                     whileHover={claimDisabled ? {} : { scale: 1.15 }}
                     whileTap={claimDisabled ? {} : { scale: 0.9 }}
@@ -382,56 +359,41 @@ export default function Tasks({
                     {isClaimBusy ? '…' : status === 'pending' ? '⏳' : '✓'}
                   </motion.button>
                 )}
-              </motion.div>
+              </motion.article>
             );
           })}
         </AnimatePresence>
       </div>
 
-      {!canClaim && !canManage ? <p className="role-tip">{intl.formatMessage({ id: 'common.accessUnavailable', defaultMessage: 'Access unavailable.' })}</p> : null}
+      {!canClaim && !canManage ? <p className="text-center text-[13px] text-muted">{intl.formatMessage({ id: 'common.accessUnavailable', defaultMessage: 'Access unavailable.' })}</p> : null}
 
       <AnimatePresence>
         {doneTask && (
-          <>
+          <CelebrationModal key="sent" enterFrom={{ scale: 0, rotate: -10 }} onDismiss={() => setDoneTask(null)}>
             <motion.div
-              className="modal-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setDoneTask(null)}
-            />
-            <motion.div
-              className="modal"
-              initial={{ scale: 0, rotate: -10 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+              className="mb-4 text-[80px]"
+              animate={{ rotate: [0, -15, 15, 0], scale: [1, 1.2, 1] }}
+              transition={{ duration: 0.6, repeat: Infinity, repeatDelay: 1 }}
             >
-              <motion.div
-                className="modal-emoji"
-                animate={{ rotate: [0, -15, 15, 0], scale: [1, 1.2, 1] }}
-                transition={{ duration: 0.6, repeat: Infinity, repeatDelay: 1 }}
-              >
-                🎉
-              </motion.div>
-              <h3>{intl.formatMessage({ id: 'tasks.modal.sent', defaultMessage: 'Request sent!' })}</h3>
-              <p>{intl.formatMessage({ id: 'tasks.modal.submitted', defaultMessage: 'Mission submitted:' })}</p>
-              <p style={{ fontWeight: 800, fontSize: 18, marginTop: 6 }}>{doneTask.name}</p>
-              <motion.div
-                className="modal-coins"
-                key={doneTask.id}
-                initial={{ scale: 2, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 500 }}
-              >
-                +{doneTask.coins} 💰
-              </motion.div>
-              <p style={{ color: '#999', fontSize: 13 }}>{intl.formatMessage({ id: 'tasks.modal.awaitingApproval', defaultMessage: 'Awaiting parental approval ✅' })}</p>
+              🎉
             </motion.div>
-            <CoinBurst x={burstPos.x} y={burstPos.y} />
-          </>
+            <h3 className="mb-2 text-[26px] font-black">{intl.formatMessage({ id: 'tasks.modal.sent', defaultMessage: 'Request sent!' })}</h3>
+            <p>{intl.formatMessage({ id: 'tasks.modal.submitted', defaultMessage: 'Mission submitted:' })}</p>
+            <p className="mt-1.5 text-lg font-extrabold">{doneTask.name}</p>
+            <motion.div
+              className="my-3 text-5xl font-black text-sun text-shadow-[2px_2px_0_var(--color-brand-warm)]"
+              key={doneTask.id}
+              initial={{ scale: 2, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 500 }}
+            >
+              +{doneTask.coins} 💰
+            </motion.div>
+            <p className="text-[13px] text-muted">{intl.formatMessage({ id: 'tasks.modal.awaitingApproval', defaultMessage: 'Awaiting parental approval ✅' })}</p>
+          </CelebrationModal>
         )}
       </AnimatePresence>
+      {doneTask ? <CoinBurst x={burstPos.x} y={burstPos.y} /> : null}
     </div>
   );
 }

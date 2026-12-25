@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import CelebrationModal from '../components/CelebrationModal';
 import Button from '../components/Button';
 import { SelectField, TextField } from '../components/Field';
 import StatusBadge from '../components/StatusBadge';
@@ -58,4 +59,20 @@ describe('shared components', () => {
 
     expect(screen.getByText('Status').classList.contains(className)).toBe(true);
   });
+});
+
+describe('CelebrationModal', () => {
+    it('closes from the backdrop but not from its content', () => {
+        const onDismiss = vi.fn();
+        render(<CelebrationModal enterFrom={{ scale: 0 }} onDismiss={onDismiss}><p>Well done</p></CelebrationModal>);
+
+        fireEvent.click(screen.getByText('Well done'));
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByTestId('celebration'));
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(onDismiss).toHaveBeenCalledTimes(2);
+    });
 });
