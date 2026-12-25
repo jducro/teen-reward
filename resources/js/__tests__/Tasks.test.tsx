@@ -111,6 +111,19 @@ it('shows parents how often each mission comes back', () => {
         { ...chores[0], id: 3, recurrenceType: 'custom', recurrenceInterval: 1, recurrenceUnit: 'months' },
     ]);
 
-    expect([...document.querySelectorAll('.task-status')].map((label) => label.textContent))
+    expect(screen.getAllByText(/^(Quotidienne|Toutes les 2 semaines|Chaque mois)$/, { selector: 'article span' }).map((label) => label.textContent))
         .toEqual(['Quotidienne', 'Toutes les 2 semaines', 'Chaque mois']);
+});
+
+it('pops the confirmation over the screen and closes it on a click', async () => {
+    renderTasks(false, 'en', {}, [chores[0]]);
+
+    fireEvent.click(screen.getByRole('button', { name: '✓' }));
+
+    const celebration = await screen.findByTestId('celebration');
+    expect(celebration.textContent).toContain('Request sent!');
+    expect(celebration.textContent).toContain('Quick mission');
+
+    fireEvent.click(celebration);
+    await waitFor(() => expect(screen.queryByText('Request sent!')).toBeNull());
 });

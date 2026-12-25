@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 const controlClassName = 'w-full rounded-xl border-2 border-solid border-cream-dark bg-white px-3 py-2.5 font-sans text-sm text-ink focus:border-sun focus:outline-none';
 
@@ -25,6 +25,14 @@ export function SelectField({ id, label, ...props }: FieldProps & SelectHTMLAttr
   return (
     <Field id={id} label={label}>
       <select id={id} className={controlClassName} {...props} />
+    </Field>
+  );
+}
+
+export function TextAreaField({ id, label, ...props }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <Field id={id} label={label}>
+      <textarea id={id} className={`${controlClassName} min-h-18 resize-y`} {...props} />
     </Field>
   );
 }
