@@ -39,6 +39,7 @@ return [
         'redeemed_for_teen' => ':reward was redeemed for :teen.',
         'teen_not_enough_points' => 'This teen does not have enough points.',
         'only_physical_for_teen' => 'Only physical rewards can be redeemed for a teen.',
+        'limit_reached' => 'The limit for this reward is reached. It will be available again on :date.',
         'use_portal' => 'Connect to the guest Wi-Fi and choose your reward from the portal.',
     ],
     'teen' => [

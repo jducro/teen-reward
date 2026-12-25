@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useIntl } from 'react-intl';
 import type { Reward, Teen } from '../type';
+import { nextPeriodLabel } from '../utils/rewardFrequency';
 import Button from './Button';
 import Dialog from './Dialog';
 import { SelectField } from './Field';
@@ -22,6 +23,7 @@ export default function RewardRedeemDialog({ reward, teens, busy, error, onRedee
   const [teenId, setTeenId] = useState(teens.length === 1 ? String(teens[0].id) : '');
   const [hasFailed, setHasFailed] = useState(false);
   const selectedTeen = teens.find((teen) => String(teen.id) === teenId);
+  const isLimitReached = selectedTeen !== undefined && reward.limitReachedBy.includes(selectedTeen.id);
   const canAfford = selectedTeen !== undefined && selectedTeen.pointsBalance >= reward.pointsCost;
 
   async function redeem(event: FormEvent<HTMLFormElement>) {
@@ -56,7 +58,14 @@ export default function RewardRedeemDialog({ reward, teens, busy, error, onRedee
                 </option>
               ))}
             </SelectField>
-            {selectedTeen ? (
+            {selectedTeen && isLimitReached ? (
+              <p className="text-sm font-bold text-danger">
+                {intl.formatMessage(
+                  { id: 'shop.redeemFor.limitReached', defaultMessage: '{name} has reached the limit. Back on {date}.' },
+                  { name: selectedTeen.name, date: nextPeriodLabel(intl, reward) },
+                )}
+              </p>
+            ) : selectedTeen ? (
               <p className={`text-sm ${canAfford ? 'text-muted' : 'font-bold text-danger'}`}>
                 {canAfford
                   ? intl.formatMessage(
@@ -70,7 +79,7 @@ export default function RewardRedeemDialog({ reward, teens, busy, error, onRedee
               </p>
             ) : null}
             {hasFailed && error ? <p role="alert" className="text-sm font-bold text-danger">{error}</p> : null}
-            <Button type="submit" disabled={busy || !canAfford}>
+            <Button type="submit" disabled={busy || !canAfford || isLimitReached}>
               {busy ? '…' : intl.formatMessage({ id: 'shop.redeemFor.confirm', defaultMessage: 'Spend {points} points' }, { points: reward.pointsCost })}
             </Button>
           </>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
-import AppIcon from './AppIcon';
+import { firstEmoji } from '../utils/emoji';
+import AppIcon, { isMaterialIcon } from './AppIcon';
 import Button from './Button';
 import Dialog from './Dialog';
 import { TextField } from './Field';
@@ -21,6 +22,8 @@ export default function IconPicker({ value, options, onChange }: IconPickerProps
   const intl = useIntl();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [emojiText, setEmojiText] = useState('');
+  const typedEmoji = firstEmoji(emojiText);
 
   const localizedOptions = useMemo(
     () => options.map((option) => {
@@ -43,7 +46,9 @@ export default function IconPicker({ value, options, onChange }: IconPickerProps
 
     return [{
       value,
-      label: intl.formatMessage({ id: 'iconPicker.currentIcon', defaultMessage: 'Current icon' }),
+      label: isMaterialIcon(value)
+        ? intl.formatMessage({ id: 'iconPicker.currentIcon', defaultMessage: 'Current icon' })
+        : intl.formatMessage({ id: 'iconPicker.emoji', defaultMessage: 'Emoji' }),
     }, ...localizedOptions];
   }, [intl, localizedOptions, value]);
 
@@ -93,6 +98,7 @@ export default function IconPicker({ value, options, onChange }: IconPickerProps
 
   function openModal() {
     setQuery('');
+    setEmojiText('');
     setIsOpen(true);
   }
 
@@ -176,6 +182,25 @@ export default function IconPicker({ value, options, onChange }: IconPickerProps
                 })}
               </p>
             ) : null}
+
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              <TextField
+                id="icon-picker-emoji"
+                label={intl.formatMessage({ id: 'iconPicker.ownEmoji', defaultMessage: 'Or an emoji from your keyboard' })}
+                value={emojiText}
+                onChange={(event) => setEmojiText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  event.preventDefault();
+                  if (typedEmoji) selectIcon(typedEmoji);
+                }}
+                placeholder="🍕"
+                autoComplete="off"
+              />
+              <Button disabled={!typedEmoji} onClick={() => { if (typedEmoji) selectIcon(typedEmoji); }}>
+                {intl.formatMessage({ id: 'iconPicker.useEmoji', defaultMessage: 'Use {emoji}' }, { emoji: typedEmoji ?? '' })}
+              </Button>
+            </div>
 
             <Button variant="secondary" onClick={closeModal}>
               {intl.formatMessage({ id: 'common.action.close', defaultMessage: 'Close' })}
