@@ -83,17 +83,17 @@ class TeenController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
+            'email' => ['nullable', 'required_with:password', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'points_balance' => ['required', 'integer', 'min:0'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['nullable', 'required_with:email', 'confirmed', Rules\Password::defaults()],
         ]);
 
         User::query()->create([
             'name' => $data['name'],
-            'email' => $data['email'],
+            'email' => $data['email'] ?? null,
             'role' => 'teen',
             'points_balance' => $data['points_balance'],
-            'password' => Hash::make($data['password']),
+            'password' => filled($data['password'] ?? null) ? Hash::make($data['password']) : null,
         ]);
 
         return response()->json([
@@ -108,9 +108,9 @@ class TeenController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($teen->id)],
+            'email' => ['present', 'nullable', 'required_with:password', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($teen->id)],
             'points_balance' => ['required', 'integer', 'min:0'],
-            'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
+            'password' => ['nullable', Rule::requiredIf($teen->password === null && $request->filled('email')), 'confirmed', Rules\Password::defaults()],
         ]);
 
         $payload = [
@@ -123,11 +123,28 @@ class TeenController extends Controller
             $payload['password'] = Hash::make($data['password']);
         }
 
-        $teen->update($payload);
+        DB::transaction(function () use ($teen, $payload): void {
+            $teen->fill($payload);
+
+            if ($teen->email === null) {
+                $this->removeSignInMethods($teen);
+            }
+
+            $teen->save();
+        });
 
         return response()->json([
             'message' => __('messages.teen.updated'),
         ]);
+    }
+
+    /**
+     * Without an email the account is managed by a parent, so nothing may still sign in to it.
+     */
+    private function removeSignInMethods(User $teen): void
+    {
+        $teen->forceFill(['password' => null, 'remember_token' => null, 'email_verified_at' => null]);
+        $teen->passkeys()->delete();
     }
 
     public function updatePoints(Request $request, User $teen): JsonResponse

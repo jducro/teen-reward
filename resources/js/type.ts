@@ -81,7 +81,8 @@ export type Reward = {
 export type Teen = {
     id: number;
     name: string;
-    email: string;
+    /** Null when a parent manages the account and the teen cannot sign in. */
+    email: string | null;
     pointsBalance: number;
     ban: { id: number; startsAt: string; endsAt: string; startsAtIso: string; endsAtIso: string; timeZone: string; active: boolean; revokeStatus: string | null } | null;
 };
