@@ -47,7 +47,7 @@ it('adds a teen from a dialog', async () => {
     const dialog = within(screen.getByRole('dialog'));
 
     fireEvent.change(dialog.getByLabelText('Name'), { target: { value: ' Bob ' } });
-    fireEvent.change(dialog.getByLabelText('Email'), { target: { value: 'bob@example.com' } });
+    fireEvent.change(dialog.getByLabelText('Email (optional)'), { target: { value: 'bob@example.com' } });
     fireEvent.change(dialog.getByLabelText('Password'), { target: { value: 'secret-password' } });
     fireEvent.change(dialog.getByLabelText('Confirm password'), { target: { value: 'secret-password' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Add teen' }));
@@ -56,11 +56,45 @@ it('adds a teen from a dialog', async () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
+it('adds a teen who does not sign in without asking for a password', () => {
+    const onCreateTeen = vi.fn().mockResolvedValue(true);
+    renderTeens(alice, { onCreateTeen });
+    fireEvent.click(screen.getByRole('button', { name: 'Add teen' }));
+    const dialog = within(screen.getByRole('dialog'));
+
+    fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Leo' } });
+    expect(dialog.queryByLabelText('Password')).toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: 'Add teen' }));
+
+    expect(onCreateTeen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Leo', email: '', password: '', passwordConfirmation: '' }));
+});
+
+it('requires a password when a managed teen gets an email', () => {
+    renderTeens({ ...alice, email: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Alice' }));
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'alice@example.com' } });
+
+    expect(screen.getByLabelText<HTMLInputElement>('Password').required).toBe(true);
+});
+
+it('warns that removing the email removes the sign-in and drops a typed password', () => {
+    const onUpdateTeen = vi.fn().mockResolvedValue(true);
+    renderTeens(alice, { onUpdateTeen });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Alice' }));
+    fireEvent.change(screen.getByLabelText('New password (optional)'), { target: { value: 'secret-password' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: '' } });
+
+    expect(screen.getByText('Without an email, Alice will no longer be able to sign in.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Update teen' }));
+
+    expect(onUpdateTeen).toHaveBeenCalledWith(1, expect.objectContaining({ email: '', password: '' }));
+});
+
 it('edits a teen and shows why saving failed', async () => {
     const onUpdateTeen = vi.fn().mockResolvedValue(false);
     renderTeens(alice, { onUpdateTeen, error: 'This email is taken.' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit Alice' }));
-    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('alice@example.com');
+    expect(screen.getByLabelText<HTMLInputElement>('Email (optional)').value).toBe('alice@example.com');
 
     fireEvent.click(screen.getByRole('button', { name: 'Update teen' }));
 

@@ -16,7 +16,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string|null $email
  * @property string|null $email_verified_at
  * @property string $role
  * @property int $points_balance
