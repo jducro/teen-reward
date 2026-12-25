@@ -1,12 +1,7 @@
-/*
- * Tailwind utilities win over the hand-written styles of screens that are not migrated yet.
- * Preflight is left out on purpose: those screens rely on browser defaults. Import it here once
- * styles.css is gone.
- */
-@layer theme, legacy, utilities;
+@layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
-@import './styles.css' layer(legacy);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../js');
 
 @theme {
@@ -39,5 +34,31 @@
         50% {
             transform: scale(1.02);
         }
+    }
+}
+
+@layer base {
+    body {
+        min-height: 100vh;
+        overflow-x: hidden;
+        background: var(--color-cream);
+    }
+}
+
+@layer components {
+    /* Not named .material-symbols-rounded: Google's stylesheet styles that class outside any layer, which would beat the text-* utilities. */
+    .material-symbol {
+        font-family: 'Material Symbols Rounded';
+        font-size: 24px;
+        font-weight: normal;
+        font-style: normal;
+        font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+        font-feature-settings: 'liga';
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        -webkit-font-smoothing: antialiased;
     }
 }

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CelebrationModal from '../components/CelebrationModal';
+import AppIcon from '../components/AppIcon';
 import Button from '../components/Button';
 import { SelectField, TextField } from '../components/Field';
 import StatusBadge from '../components/StatusBadge';
@@ -74,5 +75,15 @@ describe('CelebrationModal', () => {
 
         fireEvent.keyDown(window, { key: 'Escape' });
         expect(onDismiss).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('AppIcon', () => {
+    it('avoids the class Google styles outside any layer, so the requested size applies', () => {
+        render(<AppIcon value="mi:wifi" className="text-5xl" />);
+
+        const classes = screen.getByText('wifi').classList;
+        expect(classes.contains('text-5xl')).toBe(true);
+        expect(classes.contains('material-symbols-rounded')).toBe(false);
     });
 });
