@@ -72,6 +72,8 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
         />,
     );
 
+    expect(screen.getByRole('heading', { name: /To review/ }).closest('header')?.className).toContain('text-center');
+
     const [approveClaim, approveDevice] = screen.getAllByRole('button', { name: 'Approve' });
     fireEvent.click(approveClaim);
     fireEvent.click(approveDevice);
