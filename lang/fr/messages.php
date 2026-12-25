@@ -36,6 +36,8 @@ return [
         'redeemed' => 'Récompense échangée.',
         'redeemed_with_voucher' => 'Récompense échangée. Bon : :voucher',
         'voucher_failed' => 'Le bon Wi-Fi n\'a pas pu être généré. Tes points t\'ont été rendus, réessaie plus tard.',
+        'given' => 'Récompense « :reward » offerte à :teen.',
+        'only_physical_given' => 'Seules les récompenses physiques peuvent être offertes.',
         'use_portal' => 'Connecte-toi au Wi-Fi invité et choisis ta récompense depuis le portail.',
     ],
     'teen' => [

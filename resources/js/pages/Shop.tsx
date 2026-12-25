@@ -8,6 +8,7 @@ import { TextField } from '../components/Field';
 import IconButton from '../components/IconButton';
 import IconPicker from '../components/IconPicker';
 import Panel from '../components/Panel';
+import RewardGiveDialog from '../components/RewardGiveDialog';
 import ScreenHeading from '../components/ScreenHeading';
 import { rewardIconOptions } from '../spa/iconOptions';
 import type { PurchasedReward, Reward, RewardDraft, ShopProps } from '../type';
@@ -15,11 +16,14 @@ import { durationToHumanReadable } from '../utils/date';
 
 export default function Shop({
   rewards,
+  teens,
+  error,
   coins,
   canRedeem,
   canManage,
   busyKey,
   onRedeem,
+  onGive,
   onCreate,
   onUpdate,
   onDelete,
@@ -27,6 +31,7 @@ export default function Shop({
   const intl = useIntl();
   const [purchased, setPurchased] = useState<PurchasedReward | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [givenReward, setGivenReward] = useState<Reward | null>(null);
   const [form, setForm] = useState<RewardDraft>({
     name: '',
     pointsCost: 50,
@@ -223,7 +228,12 @@ export default function Shop({
               {reward.type === 'wifi' && <p className="text-xs text-muted">{durationToHumanReadable(reward.durationMinutes)}</p>}
 
               {canManage ? (
-                <div className="mt-auto flex justify-center gap-2 pt-2">
+                <div className="mt-auto flex flex-wrap justify-center gap-2 pt-2">
+                  {reward.type === 'physical' ? (
+                    <Button variant="approve" className="w-full" disabled={isDeleteBusy} onClick={() => setGivenReward(reward)}>
+                      {intl.formatMessage({ id: 'shop.action.give', defaultMessage: 'Give' })}
+                    </Button>
+                  ) : null}
                   <IconButton
                     icon="mi:edit"
                     label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
@@ -263,6 +273,17 @@ export default function Shop({
           );
         })}
       </div>
+
+      {givenReward ? (
+        <RewardGiveDialog
+          reward={givenReward}
+          teens={teens}
+          busy={busyKey === `reward:give:${givenReward.id}`}
+          error={error}
+          onGive={onGive}
+          onClose={() => setGivenReward(null)}
+        />
+      ) : null}
 
       {!canRedeem && !canManage ? <p className="text-center text-[13px] text-muted">{intl.formatMessage({ id: 'common.accessUnavailable', defaultMessage: 'Access unavailable.' })}</p> : null}
 

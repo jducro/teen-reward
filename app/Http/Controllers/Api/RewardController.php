@@ -11,6 +11,7 @@ use App\Services\UniFiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RewardController extends Controller
 {
@@ -121,6 +122,35 @@ class RewardController extends Controller
         ]);
 
         return $this->voucherResponse($voucher['code'], $voucher['expires_at']);
+    }
+
+    /**
+     * Parent-initiated gift of a physical reward: the teen's points are left untouched, even during a ban.
+     */
+    public function give(Request $request, Reward $reward): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'parent', 403);
+
+        $validated = $request->validate([
+            'teen_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'teen')],
+        ]);
+
+        if ($reward->type !== 'physical') {
+            return response()->json(['message' => __('messages.reward.only_physical_given')], 422);
+        }
+
+        $teen = User::query()->findOrFail($validated['teen_id']);
+
+        $teen->redemptions()->create([
+            'reward_id' => $reward->id,
+            'given_by' => $request->user()->id,
+            'status' => 'fulfilled',
+            'redeemed_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => __('messages.reward.given', ['reward' => $reward->name, 'teen' => $teen->name]),
+        ], 201);
     }
 
     /**

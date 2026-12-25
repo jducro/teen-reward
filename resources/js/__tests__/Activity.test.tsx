@@ -116,3 +116,13 @@ it('lists redeemed vouchers with their code and status', async () => {
     expect(vouchers.getByText('WIFI-123')).toBeTruthy();
     expect(vouchers.getByText('fulfilled')).toBeTruthy();
 });
+
+it('says who gave a reward', async () => {
+    claimPages['/api/redemptions'] = async () => ({
+        data: [{ id: 2, status: 'fulfilled', redeemedAt: null, voucherCode: null, user: { id: 1, name: 'Alice' }, reward: { id: 1, name: 'Cinema' }, givenBy: { id: 9, name: 'Dad' } }],
+        nextCursor: null,
+    } as unknown as HistoryPage<Claim>);
+    renderActivity(false);
+
+    expect(await screen.findByText('🎁 Given by Dad')).toBeTruthy();
+});

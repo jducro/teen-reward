@@ -18,7 +18,7 @@ class RedemptionController extends Controller
 
         $redemptions = RewardRedemption::query()
             ->when($userId !== null, fn ($query) => $query->where('user_id', $userId))
-            ->with(['reward', 'user'])
+            ->with(['reward', 'user', 'giver'])
             ->orderByDesc('id')
             ->cursorPaginate(HistoryRequest::PER_PAGE);
 
@@ -33,6 +33,9 @@ class RedemptionController extends Controller
                     : null,
                 'reward' => $redemption->reward
                     ? ['id' => $redemption->reward->id, 'name' => $redemption->reward->name]
+                    : null,
+                'givenBy' => $redemption->giver
+                    ? ['id' => $redemption->giver->id, 'name' => $redemption->giver->name]
                     : null,
             ])->values(),
             'nextCursor' => $redemptions->nextCursor()?->encode(),

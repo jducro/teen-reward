@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/rewards/{reward}', [RewardController::class, 'update'])->name('api.rewards.update');
     Route::delete('/rewards/{reward}', [RewardController::class, 'destroy'])->name('api.rewards.destroy');
     Route::post('/rewards/{reward}/redeem', [RewardController::class, 'redeem'])->name('api.rewards.redeem');
+    Route::post('/rewards/{reward}/give', [RewardController::class, 'give'])->name('api.rewards.give');
     Route::get('/redemptions', [RedemptionController::class, 'index'])->name('api.redemptions.index');
     Route::post('/unifi/test-connection', [UniFiController::class, 'testConnection'])->name('api.unifi.test-connection');
 

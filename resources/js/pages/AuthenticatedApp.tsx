@@ -112,11 +112,14 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     {app.page === 'shop' && (
                         <Shop
                             rewards={app.payload.rewards}
+                            teens={app.payload.teens}
+                            error={app.panelError}
                             coins={app.coins}
                             canRedeem={app.isTeen}
                             canManage={app.isParent}
                             busyKey={app.busyKey}
                             onRedeem={app.redeemReward}
+                            onGive={app.giveReward}
                             onCreate={app.createReward}
                             onUpdate={app.updateReward}
                             onDelete={app.deleteReward}
