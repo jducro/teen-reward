@@ -12,7 +12,7 @@ const chores: Chore[] = [
     { id: 2, title: 'Big mission', description: null, pointsValue: 5, category: 'big', emoji: '🧹' },
 ];
 
-function renderTasks(canManage = false, locale = 'en', messages: Record<string, string> = {}, tasks: Chore[] = chores) {
+function renderTasks(canManage = false, locale = 'en', messages: Record<string, string> = {}, tasks: Chore[] = chores, props: Partial<Parameters<typeof Tasks>[0]> = {}) {
     const onCreate = vi.fn().mockResolvedValue(true);
     const onDelete = vi.fn().mockResolvedValue(true);
     render(
@@ -27,6 +27,7 @@ function renderTasks(canManage = false, locale = 'en', messages: Record<string, 
                 onCreate={onCreate}
                 onUpdate={vi.fn().mockResolvedValue(true)}
                 onDelete={onDelete}
+                {...props}
             />
         </IntlProvider>,
     );
@@ -46,20 +47,22 @@ describe('Tasks categories', () => {
 
     it('lets a parent choose a category when creating a mission', () => {
         const { onCreate } = renderTasks(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
         fireEvent.change(screen.getByLabelText('Mission title'), { target: { value: 'Vacuum room' } });
         fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'big' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
         expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Vacuum room', category: 'big' }));
     });
 
     it('lets a parent set a custom recurrence interval', () => {
         const { onCreate } = renderTasks(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
         fireEvent.change(screen.getByLabelText('Mission title'), { target: { value: 'Water plants' } });
         fireEvent.change(screen.getByLabelText('Frequency'), { target: { value: 'custom' } });
         fireEvent.change(screen.getByLabelText('Repeat every'), { target: { value: '2' } });
         fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'weeks' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
         expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
             title: 'Water plants',
@@ -71,6 +74,7 @@ describe('Tasks categories', () => {
 
     it('shows the no-limit recurrence choice in French', () => {
         renderTasks(true, 'fr', frenchMessages);
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une mission' }));
 
         expect(screen.getByRole('option', { name: 'Sans limite' })).toBeTruthy();
         expect(screen.getByText(frenchMessages['tasks.form.recurrenceHelp'])).toBeTruthy();
@@ -126,4 +130,46 @@ it('pops the confirmation over the screen and closes it on a click', async () =>
 
     fireEvent.click(celebration);
     await waitFor(() => expect(screen.queryByText('Request sent!')).toBeNull());
+});
+
+describe('Mission form', () => {
+    it('opens on demand and closes once the mission is saved', async () => {
+        const { onCreate } = renderTasks(true);
+        expect(screen.queryByLabelText('Mission title')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
+        fireEvent.change(screen.getByLabelText('Mission title'), { target: { value: ' Dishes ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+        expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dishes', recurrenceType: 'daily' }));
+        await waitFor(() => expect(screen.queryByLabelText('Mission title')).toBeNull());
+    });
+
+    it('edits a mission without losing its settings and shows why saving failed', async () => {
+        const onUpdate = vi.fn().mockResolvedValue(false);
+        const mission: Chore = { ...chores[1], description: 'All rooms', recurrenceType: 'custom', recurrenceInterval: 2, recurrenceUnit: 'weeks' };
+        renderTasks(true, 'en', {}, [mission], { onUpdate, error: 'Server down' });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(screen.getByRole('dialog', { name: 'Edit “Big mission”' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+        expect(onUpdate).toHaveBeenCalledWith(2, {
+            title: 'Big mission', description: 'All rooms', pointsValue: 5, category: 'big', emoji: '🧹',
+            recurrenceType: 'custom', recurrenceInterval: 2, recurrenceUnit: 'weeks',
+        });
+        expect((await screen.findByRole('alert')).textContent).toBe('Server down');
+    });
+
+    it('stays open when the icon gallery is dismissed', () => {
+        renderTasks(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Add mission' }));
+        fireEvent.change(screen.getByLabelText('Mission title'), { target: { value: 'Dishes' } });
+        fireEvent.click(screen.getByRole('button', { name: /Open gallery/ }));
+
+        fireEvent(screen.getByRole('dialog', { name: 'Icon gallery' }), new Event('close'));
+
+        expect(screen.queryByRole('dialog', { name: 'Icon gallery' })).toBeNull();
+        expect(screen.getByLabelText<HTMLInputElement>('Mission title').value).toBe('Dishes');
+    });
 });

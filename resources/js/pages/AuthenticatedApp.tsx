@@ -98,6 +98,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     {app.page === 'tasks' && (
                         <Tasks
                             chores={app.payload.chores}
+                            error={app.panelError}
                             coins={app.coins}
                             busyKey={app.busyKey}
                             canClaim={app.isTeen}

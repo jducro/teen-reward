@@ -4,14 +4,11 @@ import { useIntl } from 'react-intl';
 import AppIcon from '../components/AppIcon';
 import Button from '../components/Button';
 import CelebrationModal from '../components/CelebrationModal';
-import { SelectField, TextAreaField, TextField } from '../components/Field';
+import ChoreFormDialog from '../components/ChoreFormDialog';
 import IconButton from '../components/IconButton';
-import IconPicker from '../components/IconPicker';
-import Panel from '../components/Panel';
 import ScreenHeading from '../components/ScreenHeading';
 import StatusBadge from '../components/StatusBadge';
-import { choreIconOptions } from '../spa/iconOptions';
-import type { Claim, Chore, ChoreDraft, DoneTask, TasksProps } from '../type';
+import type { Claim, Chore, DoneTask, TasksProps } from '../type';
 
 const FILTERS = ['all', 'quick', 'fun', 'big'] as const;
 const coinEmojis = ['💰', '🪙', '✨', '⭐', '💎'];
@@ -55,22 +52,14 @@ export default function Tasks({
   onCreate,
   onUpdate,
   onDelete,
+  error,
 }: TasksProps) {
   const intl = useIntl();
   const [filter, setFilter] = useState<typeof FILTERS[number]>('all');
   const [doneTask, setDoneTask] = useState<DoneTask | null>(null);
   const [burstPos, setBurstPos] = useState({ x: 0, y: 0 });
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState<ChoreDraft>({
-    title: '',
-    description: '',
-    pointsValue: 20,
-    category: 'fun',
-    emoji: 'mi:cleaning_services',
-    recurrenceType: 'daily',
-    recurrenceInterval: 1,
-    recurrenceUnit: 'days',
-  });
+  // 'new' or the id of the mission being edited.
+  const [formTarget, setFormTarget] = useState<'new' | number | null>(null);
 
   const filtered = useMemo(
     () => (filter === 'all' ? chores : chores.filter((task) => task.category === filter)),
@@ -93,67 +82,12 @@ export default function Tasks({
     setTimeout(() => setDoneTask(null), 1600);
   }
 
-  function startEdit(task: Chore) {
-    setEditingId(task.id);
-    setForm({
-      title: task.title,
-      description: task.description ?? '',
-      pointsValue: task.pointsValue,
-      category: task.category,
-      emoji: task.emoji,
-      recurrenceType: task.recurrenceType ?? 'daily',
-      recurrenceInterval: task.recurrenceInterval ?? 1,
-      recurrenceUnit: task.recurrenceUnit ?? 'days',
-    });
-  }
-
-  function resetForm() {
-    setEditingId(null);
-    setForm({
-      title: '',
-      description: '',
-      pointsValue: 20,
-      category: 'fun',
-      emoji: 'mi:cleaning_services',
-      recurrenceType: 'daily',
-      recurrenceInterval: 1,
-      recurrenceUnit: 'days',
-    });
-  }
-
-  async function submitParentForm(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const payload: ChoreDraft = {
-      title: form.title.trim(),
-      description: form.description.trim(),
-      pointsValue: form.pointsValue,
-      category: form.category,
-      emoji: form.emoji.trim(),
-      recurrenceType: form.recurrenceType,
-      recurrenceInterval: form.recurrenceInterval,
-      recurrenceUnit: form.recurrenceUnit,
-    };
-
-    const success = editingId
-      ? await onUpdate(editingId, payload)
-      : await onCreate(payload);
-
-    if (success) {
-      resetForm();
-    }
-  }
-
   async function removeTask(choreId: number) {
     if (!window.confirm(intl.formatMessage({ id: 'tasks.confirmDelete', defaultMessage: 'Delete this mission? Its history will be kept.' }))) {
       return;
     }
 
-    const success = await onDelete(choreId);
-
-    if (success && editingId === choreId) {
-      resetForm();
-    }
+    await onDelete(choreId);
   }
 
   const filterLabels = {
@@ -176,107 +110,20 @@ export default function Tasks({
       </ScreenHeading>
 
       {canManage ? (
-        <Panel>
-          <form className="grid grid-cols-1 gap-3" onSubmit={submitParentForm}>
-            <div className="grid gap-1.5">
-              <span className="text-[13px] font-bold">{intl.formatMessage({ id: 'field.icon', defaultMessage: 'Icon' })}</span>
-              <IconPicker
-                value={form.emoji}
-                options={choreIconOptions}
-                onChange={(nextIcon) => setForm((current) => ({ ...current, emoji: nextIcon }))}
-              />
-            </div>
+        <Button className="justify-self-center" onClick={() => setFormTarget('new')}>
+          {intl.formatMessage({ id: 'tasks.form.addMission', defaultMessage: 'Add mission' })}
+        </Button>
+      ) : null}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <TextField
-                id="task-title"
-                label={intl.formatMessage({ id: 'tasks.form.missionTitle', defaultMessage: 'Mission title' })}
-                value={form.title}
-                onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                required
-              />
-              <TextField
-                id="task-points"
-                label={intl.formatMessage({ id: 'field.points', defaultMessage: 'Points' })}
-                type="number"
-                min={0}
-                value={form.pointsValue}
-                onChange={(event) => setForm((current) => ({ ...current, pointsValue: Number(event.target.value) || 0 }))}
-                required
-              />
-            </div>
-            <SelectField
-              id="task-category"
-              label={intl.formatMessage({ id: 'tasks.form.category', defaultMessage: 'Category' })}
-              value={form.category}
-              onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as ChoreDraft['category'] }))}
-            >
-              <option value="quick">{intl.formatMessage({ id: 'tasks.category.quick', defaultMessage: 'Quick' })}</option>
-              <option value="fun">{intl.formatMessage({ id: 'tasks.category.fun', defaultMessage: 'Fun' })}</option>
-              <option value="big">{intl.formatMessage({ id: 'tasks.category.big', defaultMessage: 'Big reward' })}</option>
-            </SelectField>
-            <div className="grid grid-cols-1 gap-1.5">
-              <SelectField
-                id="task-recurrence"
-                label={intl.formatMessage({ id: 'field.recurrence', defaultMessage: 'Frequency' })}
-                value={form.recurrenceType}
-                onChange={(event) => setForm((current) => ({ ...current, recurrenceType: event.target.value as ChoreDraft['recurrenceType'] }))}
-              >
-                <option value="none">{intl.formatMessage({ id: 'recurrence.none', defaultMessage: 'No limit' })}</option>
-                <option value="daily">{intl.formatMessage({ id: 'recurrence.daily', defaultMessage: 'Daily' })}</option>
-                <option value="weekly">{intl.formatMessage({ id: 'recurrence.weekly', defaultMessage: 'Weekly' })}</option>
-                <option value="monthly">{intl.formatMessage({ id: 'recurrence.monthly', defaultMessage: 'Monthly' })}</option>
-                <option value="custom">{intl.formatMessage({ id: 'recurrence.custom', defaultMessage: 'Custom' })}</option>
-              </SelectField>
-              <p className="text-xs text-muted">
-                {intl.formatMessage({
-                  id: 'tasks.form.recurrenceHelp',
-                  defaultMessage: 'The task becomes available again at the start of the next period. No limit allows repeated attribution at any time.',
-                })}
-              </p>
-            </div>
-            {form.recurrenceType === 'custom' ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField
-                  id="task-recurrence-interval"
-                  label={intl.formatMessage({ id: 'field.interval', defaultMessage: 'Repeat every' })}
-                  type="number"
-                  min={1}
-                  value={form.recurrenceInterval}
-                  onChange={(event) => setForm((current) => ({ ...current, recurrenceInterval: Math.max(1, Number(event.target.value) || 1) }))}
-                />
-                <SelectField
-                  id="task-recurrence-unit"
-                  label={intl.formatMessage({ id: 'field.unit', defaultMessage: 'Unit' })}
-                  value={form.recurrenceUnit}
-                  onChange={(event) => setForm((current) => ({ ...current, recurrenceUnit: event.target.value as ChoreDraft['recurrenceUnit'] }))}
-                >
-                  <option value="days">{intl.formatMessage({ id: 'unit.days', defaultMessage: 'Days' })}</option>
-                  <option value="weeks">{intl.formatMessage({ id: 'unit.weeks', defaultMessage: 'Weeks' })}</option>
-                  <option value="months">{intl.formatMessage({ id: 'unit.months', defaultMessage: 'Months' })}</option>
-                </SelectField>
-              </div>
-            ) : null}
-            <TextAreaField
-              id="task-description"
-              label={intl.formatMessage({ id: 'tasks.form.descriptionOptional', defaultMessage: 'Description (optional)' })}
-              value={form.description}
-              onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-            />
-            <div className="flex flex-wrap gap-2.5">
-              <Button type="submit" disabled={busyKey === 'chore:create' || (editingId !== null && busyKey === `chore:update:${editingId}`)}>
-                {editingId
-                  ? intl.formatMessage({ id: 'common.action.update', defaultMessage: 'Update' })
-                  : intl.formatMessage({ id: 'tasks.form.addMission', defaultMessage: 'Add mission' })}
-              </Button>
-              {editingId ? (
-                <Button variant="secondary" onClick={resetForm}>
-                  {intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
-                </Button>
-              ) : null}
-            </div>
-          </form>
-        </Panel>
+      {formTarget !== null ? (
+        <ChoreFormDialog
+          chore={chores.find((chore) => chore.id === formTarget)}
+          busyKey={busyKey}
+          error={error}
+          onCreate={onCreate}
+          onUpdate={onUpdate}
+          onClose={() => setFormTarget(null)}
+        />
       ) : null}
 
       <div className="flex gap-2.5 overflow-x-auto p-1">
@@ -337,7 +184,7 @@ export default function Tasks({
                       icon="mi:edit"
                       label={intl.formatMessage({ id: 'common.action.edit', defaultMessage: 'Edit' })}
                       disabled={isUpdateBusy || isDeleteBusy}
-                      onClick={() => startEdit(task)}
+                      onClick={() => setFormTarget(task.id)}
                     />
                     <IconButton
                       icon={isDeleteBusy ? '…' : 'mi:delete'}
