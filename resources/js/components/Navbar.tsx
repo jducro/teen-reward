@@ -38,12 +38,14 @@ export default function Navbar({
   const tabs = isParent ? parentTabs : defaultTabs;
 
   return (
-    <nav className="navbar">
+    <nav className="fixed bottom-0 left-1/2 z-100 flex w-full max-w-120 -translate-x-1/2 justify-around border-0 border-t-[3px] border-solid border-sun bg-white py-3 shadow-[0_-4px_20px_rgb(0_0_0/0.1)] max-[480px]:max-w-full min-[900px]:max-w-275 min-[900px]:justify-center min-[900px]:gap-4 min-[900px]:px-4 min-[900px]:py-2.5">
       {tabs.map((tab) => (
         <motion.button
           key={tab.id}
           onClick={() => setPage(tab.id)}
-          className={activePage === tab.id ? 'active' : ''}
+          type="button"
+          className={`relative cursor-pointer rounded-2xl border-none px-4 py-2 text-[28px] hover:bg-sun max-[480px]:px-[clamp(4px,2vw,16px)] max-[480px]:text-[clamp(22px,7vw,28px)] ${activePage === tab.id ? 'bg-sun' : 'bg-transparent'}`}
+          aria-current={activePage === tab.id ? 'page' : undefined}
           title={intl.formatMessage({ id: tab.labelId, defaultMessage: tab.defaultLabel })}
           aria-label={tab.id === 'approvals' && pendingActionCount > 0
             ? intl.formatMessage(
@@ -51,12 +53,13 @@ export default function Navbar({
               { label: intl.formatMessage({ id: tab.labelId, defaultMessage: tab.defaultLabel }), count: pendingActionCount },
             )
             : intl.formatMessage({ id: tab.labelId, defaultMessage: tab.defaultLabel })}
+          animate={{ scale: activePage === tab.id ? 1.2 : 1 }}
           whileTap={{ scale: 0.9 }}
-          whileHover={{ scale: 1.1 }}
+          whileHover={{ scale: 1.2 }}
         >
           {tab.emoji}
           {tab.id === 'approvals' && pendingActionCount > 0 && (
-            <span className="navbar-badge" aria-hidden="true">{pendingActionCount > 99 ? '99+' : pendingActionCount}</span>
+            <span className="absolute top-0 right-[3px] h-5 min-w-5 rounded-full border-2 border-solid border-white bg-brand px-[5px] text-center text-[11px] leading-4 font-black text-white" aria-hidden="true">{pendingActionCount > 99 ? '99+' : pendingActionCount}</span>
           )}
         </motion.button>
       ))}

@@ -30,4 +30,11 @@ describe('Navbar', () => {
         expect(screen.queryByText('3')).toBeNull();
         expect(screen.queryByRole('button', { name: /To review/ })).toBeNull();
     });
+
+    it('marks only the active page as current', () => {
+        renderNavbar(false);
+
+        expect(screen.getByRole('button', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+        expect(screen.getByRole('button', { name: 'Tasks' }).getAttribute('aria-current')).toBeNull();
+    });
 });

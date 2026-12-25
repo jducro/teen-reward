@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import AlertBanner from '../components/AlertBanner';
+import Button from '../components/Button';
 import Navbar from '../components/Navbar';
 import type { SpaAppState } from '../hooks/useSpaAppState';
 import Dashboard from './Dashboard';
@@ -38,15 +39,14 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                 />
             )}
 
-            <div className="app-actions">
-                <button
-                    type="button"
-                    className="logout-btn"
+            <div className="flex justify-end px-5 pt-3">
+                <Button
+                    variant="secondary"
                     onClick={() => void app.logout()}
                     disabled={app.busyKey === 'logout'}
                 >
                     {intl.formatMessage({ id: 'auth.action.logout', defaultMessage: 'Log out' })}
-                </button>
+                </Button>
             </div>
 
             <AnimatePresence mode="wait">
@@ -56,7 +56,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -50 }}
                     transition={{ duration: 0.3 }}
-                    className="page"
+                    className="flex flex-col gap-[15px] p-5 pb-20 min-[900px]:px-7.5 min-[900px]:pt-7 min-[900px]:pb-24"
                 >
                     {app.page === 'home' && app.isParent && (
                         <ParentDashboard

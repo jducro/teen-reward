@@ -7,7 +7,7 @@ export default function App() {
     const app = useSpaAppState();
 
     return (
-        <div className="app-container">
+        <div className="relative mx-auto min-h-screen max-w-120 bg-cream max-[480px]:max-w-full min-[900px]:max-w-275">
             {app.loading ? (
                 <LoadingPage />
             ) : app.user ? (

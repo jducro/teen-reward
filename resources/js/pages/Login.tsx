@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
+import HomeHeading from '../components/HomeHeading';
 import type { LoginProps } from '../type';
 
 export default function Login({ authForm, busy, error, onChange, onSubmit }: LoginProps) {
@@ -15,53 +16,43 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
     });
 
     return (
-        <div className="page login-shell">
-            <div className="dashboard login-page">
-                <motion.p
-                    className="greeting"
-                    initial={{ opacity: 0, y: -16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                >
-                    {intl.formatMessage({ id: 'dashboard.greeting', defaultMessage: 'Hey little ninja 👋' })}
-                </motion.p>
-                <motion.h1
-                    className="username"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.1 }}
-                >
-                    {intl.formatMessage({ id: 'auth.tab.login', defaultMessage: 'Sign in' })}
-                </motion.h1>
+        <div className="flex flex-col gap-[15px] p-5 pb-20 min-[900px]:px-7.5 min-[900px]:pt-7 min-[900px]:pb-24 max-[480px]:p-3 max-[480px]:pb-6">
+            <div className="mx-auto w-full grow pt-2 text-center min-[900px]:max-w-160">
+                <HomeHeading
+                    greeting={intl.formatMessage({ id: 'dashboard.greeting', defaultMessage: 'Hey little ninja 👋' })}
+                    name={intl.formatMessage({ id: 'auth.tab.login', defaultMessage: 'Sign in' })}
+                />
 
                 <motion.div
-                    className="balance-card login-card"
+                    className="relative overflow-hidden rounded-3xl bg-linear-135 from-sun to-brand-warm shadow-panel my-5 p-5 max-[480px]:my-3.5 max-[480px]:p-4"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
                 >
-                    <p className="balance-label">{intl.formatMessage({ id: 'login.appLabel', defaultMessage: 'teen-reward account' })}</p>
-                    <div className="balance-amount">🔐</div>
-                    <form className="login-form" onSubmit={onSubmit}>
-                        <div className="form-field">
-                            <label htmlFor="login-email">{intl.formatMessage({ id: 'auth.label.email', defaultMessage: 'Email' })}</label>
+                    <span className="absolute -top-2.5 -right-2.5 text-[80px] opacity-20" aria-hidden="true">💰</span>
+                    <p className="mb-2 text-sm tracking-[2px] text-white uppercase">{intl.formatMessage({ id: 'login.appLabel', defaultMessage: 'teen-reward account' })}</p>
+                    <div className="text-[44px] leading-tight font-black max-[480px]:text-[38px]">🔐</div>
+                    <form className="mt-2.5 flex flex-col gap-2" onSubmit={onSubmit}>
+                        <div>
+                            <label htmlFor="login-email" className="mb-1.5 block text-xs font-bold tracking-wide text-white uppercase">{intl.formatMessage({ id: 'auth.label.email', defaultMessage: 'Email' })}</label>
                             <input
                                 id="login-email"
                                 type="email"
                                 value={authForm.email}
                                 onChange={(event) => onChange('email', event.target.value)}
-                                className="login-input"
+                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-[15px] text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
                                 autoComplete="username webauthn"
                                 required
                             />
                         </div>
-                        <div className="form-field">
-                            <label htmlFor="login-password">{intl.formatMessage({ id: 'auth.label.password', defaultMessage: 'Password' })}</label>
+                        <div>
+                            <label htmlFor="login-password" className="mb-1.5 block text-xs font-bold tracking-wide text-white uppercase">{intl.formatMessage({ id: 'auth.label.password', defaultMessage: 'Password' })}</label>
                             <input
                                 id="login-password"
                                 type="password"
                                 value={authForm.password}
                                 onChange={(event) => onChange('password', event.target.value)}
-                                className="login-input"
+                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-[15px] text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
                                 autoComplete="current-password"
                                 required
                             />
@@ -75,7 +66,7 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                             />
                             {intl.formatMessage({ id: 'auth.label.remember', defaultMessage: 'Stay signed in' })}
                         </label>
-                        <button type="submit" className="primary-btn login-btn" disabled={busy}>
+                        <button type="submit" className="mt-2 border-none bg-linear-135 from-brand to-brand-warm text-white shadow-panel w-full cursor-pointer rounded-[14px] px-4 py-3 font-sans text-base leading-tight font-bold disabled:cursor-not-allowed disabled:opacity-75" disabled={busy}>
                             {busy
                                 ? intl.formatMessage({ id: 'login.signingIn', defaultMessage: 'Signing in…' })
                                 : intl.formatMessage({ id: 'auth.action.login', defaultMessage: 'Sign in' })}
@@ -84,7 +75,7 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                     {passkey.isSupported && (
                         <button
                             type="button"
-                            className="login-btn passkey-login-btn"
+                            className="mt-2.5 min-h-12 border-2 border-solid border-brand-warm bg-white text-ink max-[480px]:px-3 max-[480px]:text-[15px] w-full cursor-pointer rounded-[14px] px-4 py-3 font-sans text-base leading-tight font-bold disabled:cursor-not-allowed disabled:opacity-75"
                             onClick={() => void passkey.verify()}
                             disabled={passkey.isLoading || busy}
                         >
@@ -93,14 +84,14 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                                 : intl.formatMessage({ id: 'auth.action.passkey', defaultMessage: 'Continue with Face ID or passkey' })}
                         </button>
                     )}
-                    {passkey.error && <p className="login-error">{intl.formatMessage({ id: 'login.passkeyError', defaultMessage: 'Passkey sign in failed. You can still use your password.' })}</p>}
+                    {passkey.error && <p className="mt-3.5 text-sm font-bold text-danger">{intl.formatMessage({ id: 'login.passkeyError', defaultMessage: 'Passkey sign in failed. You can still use your password.' })}</p>}
                 </motion.div>
 
-                {error ? <p className="login-error">{error}</p> : null}
+                {error ? <p className="mt-3.5 text-sm font-bold text-danger">{error}</p> : null}
 
                 {import.meta.env.DEV ? (
                     <motion.div
-                        className="bonus-banner"
+                        className="mt-5 animate-pulse-soft rounded-2xl bg-brand px-5 py-4 text-[15px] font-bold text-white"
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: 0.3 }}

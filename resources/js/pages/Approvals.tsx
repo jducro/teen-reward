@@ -4,6 +4,7 @@ import Button from '../components/Button';
 import { SelectField } from '../components/Field';
 import ItemCard from '../components/ItemCard';
 import Panel from '../components/Panel';
+import ScreenHeading from '../components/ScreenHeading';
 import type { ApprovalsProps } from '../type';
 import Devices from './Devices';
 
@@ -27,9 +28,7 @@ export default function Approvals({
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <div className="tasks-header">
-        <h2>✅ {intl.formatMessage({ id: 'nav.approvals', defaultMessage: 'To review' })}</h2>
-      </div>
+      <ScreenHeading title={<>✅ {intl.formatMessage({ id: 'nav.approvals', defaultMessage: 'To review' })}</>} />
 
       <Panel title={<>🧾 {intl.formatMessage({ id: 'approvals.claims.title', defaultMessage: 'Mission requests' })}</>}>
         {claims.length === 0 ? (
