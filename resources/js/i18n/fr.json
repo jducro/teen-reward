@@ -183,7 +183,8 @@
     "tasks.approvals.empty": "Aucune demande en attente pour le moment.",
     "tasks.form.missionTitle": "Titre de la mission",
     "tasks.form.descriptionOptional": "Description (optionnelle)",
-    "tasks.form.addMission": "Ajouter mission",
+    "tasks.form.addMission": "Ajouter une mission",
+    "tasks.form.editTitle": "Modifier « {mission} »",
     "tasks.form.recurrenceHelp": "La tâche redevient disponible au début de la période suivante. « Sans limite » permet de la réattribuer à tout moment.",
     "tasks.filter.all": "Tous",
     "tasks.filter.quick": "Rapide",
@@ -236,6 +237,7 @@
 
     "field.icon": "Icône",
     "common.action.cancel": "Annuler",
+    "common.action.add": "Ajouter",
     "common.action.update": "Mettre à jour",
     "common.action.delete": "Supprimer",
     "common.action.edit": "Modifier",

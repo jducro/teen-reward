@@ -229,6 +229,7 @@ export type ActivityProps = {
 
 export type TasksProps = {
     chores: Chore[];
+    error?: string;
     coins: number;
     busyKey: string;
     canClaim: boolean;
