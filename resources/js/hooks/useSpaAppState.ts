@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../spa/api';
-import type { AppPage, BootstrapPayload } from '../type';
+import type { BootstrapPayload } from '../type';
 import { EMPTY_PAYLOAD, resolveErrorMessage } from '../spa/utils';
 import { useAuthState } from './spa/useAuthState';
 import { useChoreState } from './spa/useChoreState';
@@ -9,11 +9,13 @@ import { useProfileState } from './spa/useProfileState';
 import { useRewardState } from './spa/useRewardState';
 import { useTeenState } from './spa/useTeenState';
 import { useDeviceState } from './spa/useDeviceState';
+import { usePage } from './spa/usePage';
+import { isPageAvailable } from '../spa/navigation';
 
 const request = apiRequest as (url: string, options?: { method?: string; body?: unknown }) => Promise<unknown>;
 
 export function useSpaAppState() {
-    const [page, setPage] = useState<AppPage>('home');
+    const { page: requestedPage, setPage } = usePage();
     const [loading, setLoading] = useState(true);
     const [busyKey, setBusyKey] = useState('');
     const [notice, setNotice] = useState('');
@@ -48,6 +50,8 @@ export function useSpaAppState() {
     const user = payload.user;
     const isTeen = user?.role === 'teen';
     const isParent = user?.role === 'parent';
+    // The address may name a screen of the other role.
+    const page = isPageAvailable(requestedPage, isParent) ? requestedPage : 'home';
     const coins = user?.pointsBalance ?? 0;
 
     const auth = useAuthState({

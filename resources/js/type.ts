@@ -237,6 +237,7 @@ export type SettingsProps = {
         passwordConfirmation: string;
     };
     deletePassword: string;
+    onLogout: LogoutHandler;
     onUpdateProfile: (event: FormEvent<HTMLFormElement>) => Promise<void>;
     onUpdatePassword: (event: FormEvent<HTMLFormElement>) => Promise<void>;
     onDeleteAccount: (event: FormEvent<HTMLFormElement>) => Promise<void>;

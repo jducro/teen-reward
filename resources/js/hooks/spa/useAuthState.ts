@@ -9,7 +9,7 @@ const request = apiRequest as (url: string, options?: { method?: string; body?: 
 
 type AuthStateOptions = {
     refresh: () => Promise<void>;
-    setPage: Dispatch<SetStateAction<AppPage>>;
+    setPage: (page: AppPage) => void;
     setBusyKey: Dispatch<SetStateAction<string>>;
     setPanelError: Dispatch<SetStateAction<string>>;
     setNotice: Dispatch<SetStateAction<string>>;
