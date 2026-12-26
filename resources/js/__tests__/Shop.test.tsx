@@ -35,7 +35,10 @@ it('lets a teen redeem a reward and shows the voucher', async () => {
     const { onRedeem } = renderShop();
 
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    expect(onRedeem).not.toHaveBeenCalled();
+    expect(screen.getByText('You have 80 points. You will have 30 left.')).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Spend 50 points' }));
     expect(onRedeem).toHaveBeenCalledWith(1);
     expect((await screen.findByTestId('celebration')).textContent).toContain('ABC123');
 });
@@ -45,6 +48,7 @@ it('keeps the voucher on screen until the backdrop is clicked', async () => {
     try {
         renderShop();
         fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Spend 50 points' }));
         const celebration = await screen.findByTestId('celebration');
 
         await act(() => vi.advanceTimersByTimeAsync(10000));
@@ -57,6 +61,36 @@ it('keeps the voucher on screen until the backdrop is clicked', async () => {
     } finally {
         vi.useRealTimers();
     }
+});
+
+it('spends nothing when the teen cancels', () => {
+    const { onRedeem } = renderShop();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onRedeem).not.toHaveBeenCalled();
+});
+
+it('tells a teen why the redemption failed', async () => {
+    renderShop({ error: 'Server down', onRedeem: vi.fn().mockResolvedValue({ ok: false, voucherCode: '' }) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spend 50 points' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Server down');
+    expect(screen.queryByTestId('celebration')).toBeNull();
+});
+
+it('closes the success window from its button', async () => {
+    renderShop();
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spend 50 points' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(screen.queryByTestId('celebration')).toBeNull());
 });
 
 it('does not let a teen redeem what they cannot afford', () => {

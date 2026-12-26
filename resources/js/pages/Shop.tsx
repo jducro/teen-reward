@@ -5,6 +5,7 @@ import AppIcon from '../components/AppIcon';
 import Button from '../components/Button';
 import CelebrationModal from '../components/CelebrationModal';
 import IconButton from '../components/IconButton';
+import RedeemConfirmDialog from '../components/RedeemConfirmDialog';
 import RewardFormDialog from '../components/RewardFormDialog';
 import RewardRedeemDialog from '../components/RewardRedeemDialog';
 import ScreenHeading from '../components/ScreenHeading';
@@ -30,24 +31,25 @@ export default function Shop({
   const [purchased, setPurchased] = useState<PurchasedReward | null>(null);
   // 'new' or the id of the reward being edited.
   const [formTarget, setFormTarget] = useState<'new' | number | null>(null);
+  /** The reward a teen is about to spend their points on. */
+  const [confirmedReward, setConfirmedReward] = useState<Reward | null>(null);
   const [redeemingReward, setRedeemingReward] = useState<Reward | null>(null);
 
-  async function buy(reward: Reward) {
-    if (coins < reward.pointsCost || !canRedeem || reward.portalOnly) {
-      return;
-    }
-
+  async function buy(reward: Reward): Promise<boolean> {
     const result = await onRedeem(reward.id);
 
     if (!result.ok) {
-      return;
+      return false;
     }
 
+    setConfirmedReward(null);
     setPurchased({
       name: reward.name,
       emoji: reward.emoji || emojiForReward(reward.name),
       voucherCode: result.voucherCode,
     });
+
+    return true;
   }
 
   async function removeReward(rewardId: number) {
@@ -143,7 +145,7 @@ export default function Shop({
                     type="button"
                     className="w-full cursor-pointer rounded-xl border-none bg-linear-135 from-sun to-brand-warm p-2.5 font-sans text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:bg-none disabled:text-muted"
                     disabled={!canTeenRedeem}
-                    onClick={() => void buy(reward)}
+                    onClick={() => setConfirmedReward(reward)}
                     whileTap={canTeenRedeem ? { scale: 0.9 } : {}}
                   >
                     {isRedeemBusy
@@ -173,6 +175,17 @@ export default function Shop({
           onCreate={onCreate}
           onUpdate={onUpdate}
           onClose={() => setFormTarget(null)}
+        />
+      ) : null}
+
+      {confirmedReward ? (
+        <RedeemConfirmDialog
+          reward={confirmedReward}
+          coins={coins}
+          busy={busyKey === `redeem:${confirmedReward.id}`}
+          error={error}
+          onConfirm={() => buy(confirmedReward)}
+          onClose={() => setConfirmedReward(null)}
         />
       ) : null}
 
@@ -208,6 +221,9 @@ export default function Shop({
             {purchased.voucherCode ? (
               <p className="mt-3 text-[13px] font-bold text-muted">{intl.formatMessage({ id: 'shop.modal.voucherCode', defaultMessage: 'Code: {code}' }, { code: purchased.voucherCode })}</p>
             ) : null}
+            <Button className="mt-5 w-full" onClick={() => setPurchased(null)}>
+              {intl.formatMessage({ id: 'common.action.close', defaultMessage: 'Close' })}
+            </Button>
           </CelebrationModal>
         )}
       </AnimatePresence>

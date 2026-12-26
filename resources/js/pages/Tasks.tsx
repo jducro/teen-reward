@@ -146,7 +146,8 @@ export default function Tasks({
             const status = task.currentClaimStatus ?? undefined;
             const isClaimBusy = busyKey === `claim:${task.id}`;
             const isUnlimited = task.recurrenceType === 'none';
-            const isDone = !isUnlimited && status !== undefined;
+            // A rejected mission can be done again.
+            const isDone = !isUnlimited && status !== undefined && status !== 'rejected';
             const claimDisabled = !canClaim || isDone || isClaimBusy;
             const isUpdateBusy = busyKey === `chore:update:${task.id}`;
             const isDeleteBusy = busyKey === `chore:delete:${task.id}`;
@@ -175,6 +176,13 @@ export default function Tasks({
                       </StatusBadge>
                     )}
                   </div>
+                  {!canManage && status === 'rejected' ? (
+                    <p className="text-[13px] font-bold wrap-anywhere text-danger">
+                      {task.rejectionReason
+                        ? intl.formatMessage({ id: 'tasks.rejected.reason', defaultMessage: 'To redo: {reason}' }, { reason: task.rejectionReason })
+                        : intl.formatMessage({ id: 'tasks.rejected.retry', defaultMessage: 'You can do it again.' })}
+                    </p>
+                  ) : null}
                   {task.description ? <p className="text-[13px] wrap-anywhere text-muted">{task.description}</p> : null}
                 </div>
 
