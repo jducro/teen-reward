@@ -18,4 +18,11 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee('id="app"', false);
     }
+
+    public function test_every_screen_can_be_opened_from_its_address(): void
+    {
+        foreach (['approvals', 'tasks', 'shop', 'teens', 'devices', 'settings', 'activity'] as $page) {
+            $this->get("/{$page}")->assertOk()->assertSee('id="app"', false);
+        }
+    }
 }
