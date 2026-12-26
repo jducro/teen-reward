@@ -20,12 +20,18 @@ services:
     <<: *app
     build: !reset null
     command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
     depends_on: [app]
 
   scheduler:
     <<: *app
     build: !reset null
     command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
     depends_on: [app]
 
   mariadb:
