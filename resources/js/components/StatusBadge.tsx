@@ -12,6 +12,7 @@ const toneByStatus: Record<string, keyof typeof tones> = {
   approved: 'success',
   fulfilled: 'success',
   pending: 'warning',
+  awaiting_delivery: 'warning',
   pending_approval: 'warning',
   rejected: 'danger',
   failed: 'danger',

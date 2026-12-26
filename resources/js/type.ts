@@ -60,6 +60,8 @@ export type Claim = {
 export type Redemption = {
     id: number;
     status: string;
+    /** Null for redemptions older than the record of their price. */
+    pointsSpent?: number | null;
     voucherCode: string | null;
     redeemedAt: string | null;
     user: { id: number; name: string } | null;
@@ -127,6 +129,8 @@ export type BootstrapPayload = {
     availableChoresByTeen?: Record<number, Chore[]>;
     chores: Chore[];
     claims: Claim[];
+    /** Physical rewards teens paid for, oldest first. Empty for a teen. */
+    redemptionsToDeliver: Redemption[];
     rewards: Reward[];
     stats: {
         availableChores: number;
@@ -210,6 +214,7 @@ export type ParentDashboardProps = {
 export type ApprovalsProps = {
     error?: string;
     claims: Claim[];
+    redemptionsToDeliver: Redemption[];
     devices: Device[];
     busyKey: string;
     teens: Teen[];
@@ -217,6 +222,8 @@ export type ApprovalsProps = {
     onClaimForTeen: (choreId: number, teenId: number) => Promise<boolean>;
     onApproveClaim: (claimId: number) => Promise<boolean>;
     onRejectClaim: (claimId: number, reason: string) => Promise<boolean>;
+    onDeliverRedemption: (redemptionId: number) => Promise<boolean>;
+    onCancelRedemption: (redemptionId: number) => Promise<boolean>;
     onApproveDevice: (deviceId: number) => Promise<unknown>;
     onRejectDevice: (deviceId: number) => Promise<unknown>;
 };
