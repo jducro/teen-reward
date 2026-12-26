@@ -31,6 +31,12 @@ describe('Navbar', () => {
         expect(screen.queryByRole('button', { name: /To review/ })).toBeNull();
     });
 
+    it('names every screen in plain sight', () => {
+        renderNavbar(true);
+
+        expect(['Home', 'To review', 'Tasks', 'Shop', 'Activity', 'Teens', 'Account'].map((label) => screen.getByText(label))).toHaveLength(7);
+    });
+
     it('marks only the active page as current', () => {
         renderNavbar(false);
 

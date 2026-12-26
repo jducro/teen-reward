@@ -19,6 +19,7 @@ function renderSettings(overrides: Partial<ComponentProps<typeof Settings>> = {}
         deletePassword: 'old-secret',
         passkeyName: '',
         passkeyPassword: '',
+        onLogout: vi.fn(),
         onUpdateProfile: submit(),
         onUpdatePassword: submit(),
         onDeleteAccount: submit(),
@@ -56,6 +57,14 @@ it('submits each account form on its own', () => {
 
     click('Delete account');
     expect(props.onDeleteAccount).toHaveBeenCalledOnce();
+});
+
+it('logs out', () => {
+    const props = renderSettings();
+
+    click('Log out');
+
+    expect(props.onLogout).toHaveBeenCalledOnce();
 });
 
 it('reports typed values to the right field', () => {
@@ -100,6 +109,7 @@ it('offers the UniFi test to parents only', () => {
 });
 
 it.each([
+    ['logout', 'Log out'],
     ['profile:update', 'Save profile'],
     ['profile:password', 'Update password'],
     ['passkey:register', 'Add passkey'],

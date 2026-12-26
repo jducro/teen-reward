@@ -12,6 +12,7 @@ export default function Settings({
   profileForm,
   passwordForm,
   deletePassword,
+  onLogout,
   onUpdateProfile,
   onUpdatePassword,
   onDeleteAccount,
@@ -32,6 +33,10 @@ export default function Settings({
   return (
     <div className="grid grid-cols-1 gap-4">
       <h2 className="text-center text-[28px] font-black text-ink">⚙️ {intl.formatMessage({ id: 'account.title', defaultMessage: 'Account settings' })}</h2>
+
+      <Button variant="secondary" className="justify-self-center" disabled={busyKey === 'logout'} onClick={() => void onLogout()}>
+        {intl.formatMessage({ id: 'auth.action.logout', defaultMessage: 'Log out' })}
+      </Button>
 
       <Panel>
         <form className="grid grid-cols-1 gap-3" onSubmit={onUpdateProfile}>

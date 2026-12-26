@@ -1,8 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useIntl } from 'react-intl';
 import AlertBanner from '../components/AlertBanner';
 import BanBanner from '../components/BanBanner';
-import Button from '../components/Button';
 import Navbar from '../components/Navbar';
 import type { SpaAppState } from '../hooks/useSpaAppState';
 import Dashboard from './Dashboard';
@@ -20,8 +18,6 @@ type AuthenticatedAppProps = {
 };
 
 export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
-    const intl = useIntl();
-
     // `app.user` is guaranteed non-null here: SpaApp only renders AuthenticatedApp once authenticated.
     if (!app.user) {
         return null;
@@ -40,16 +36,6 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                 />
             )}
 
-            <div className="flex justify-end px-5 pt-3">
-                <Button
-                    variant="secondary"
-                    onClick={() => void app.logout()}
-                    disabled={app.busyKey === 'logout'}
-                >
-                    {intl.formatMessage({ id: 'auth.action.logout', defaultMessage: 'Log out' })}
-                </Button>
-            </div>
-
             {app.user.ban ? <BanBanner ban={app.user.ban} /> : null}
 
             <AnimatePresence mode="wait">
@@ -59,7 +45,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -50 }}
                     transition={{ duration: 0.3 }}
-                    className="flex flex-col gap-[15px] p-5 pb-20 min-[900px]:px-7.5 min-[900px]:pt-7 min-[900px]:pb-24"
+                    className="flex flex-col gap-[15px] p-5 pb-24 min-[900px]:px-7.5 min-[900px]:pt-7 min-[900px]:pb-24"
                 >
                     {app.page === 'home' && app.isParent && (
                         <ParentDashboard
@@ -137,6 +123,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                         <Settings
                             busyKey={app.busyKey}
                             isParent={app.isParent}
+                            onLogout={app.logout}
                             passkeys={app.payload.passkeys}
                             passkeyName={app.passkeyName}
                             passkeyPassword={app.passkeyPassword}
