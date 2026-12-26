@@ -40,7 +40,7 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                                 type="email"
                                 value={authForm.email}
                                 onChange={(event) => onChange('email', event.target.value)}
-                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-[15px] text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
+                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-base text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
                                 autoComplete="username webauthn"
                                 required
                             />
@@ -52,7 +52,7 @@ export default function Login({ authForm, busy, error, onChange, onSubmit }: Log
                                 type="password"
                                 value={authForm.password}
                                 onChange={(event) => onChange('password', event.target.value)}
-                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-[15px] text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
+                                className="w-full rounded-xl border-none bg-white px-3.5 py-3 font-sans text-base text-ink focus:outline-3 focus:outline-sun/55 focus:outline-solid"
                                 autoComplete="current-password"
                                 required
                             />

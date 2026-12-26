@@ -1,6 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
-const controlClassName = 'w-full rounded-xl border-2 border-solid border-cream-dark bg-white px-3 py-2.5 font-sans text-sm text-ink focus:border-sun focus:outline-none';
+/** Keep the text at 16px or more: below that, iOS zooms in on the focused field and stays zoomed. */
+const controlClassName = 'w-full rounded-xl border-2 border-solid border-cream-dark bg-white px-3 py-2.5 font-sans text-base text-ink focus:border-sun focus:outline-none';
 
 type FieldProps = { id: string; label: ReactNode };
 
