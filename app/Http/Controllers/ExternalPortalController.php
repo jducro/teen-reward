@@ -252,6 +252,7 @@ class ExternalPortalController extends Controller
                     'user_device_id' => $lockedDevice->id,
                     'device_mac' => $lockedDevice->mac_address,
                     'status' => 'pending',
+                    'points_spent' => $reward->points_cost,
                     'redeemed_at' => now(),
                     'access_expires_at' => $expiresAt,
                     'portal_request_key' => $data['request_key'],

@@ -50,6 +50,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/rewards/{reward}/redeem', [RewardController::class, 'redeem'])->name('api.rewards.redeem');
     Route::post('/rewards/{reward}/redeem-for-teen', [RewardController::class, 'redeemForTeen'])->name('api.rewards.redeem_for_teen');
     Route::get('/redemptions', [RedemptionController::class, 'index'])->name('api.redemptions.index');
+    Route::post('/redemptions/{redemption}/deliver', [RedemptionController::class, 'deliver'])->name('api.redemptions.deliver');
+    Route::post('/redemptions/{redemption}/cancel', [RedemptionController::class, 'cancel'])->name('api.redemptions.cancel');
     Route::post('/unifi/test-connection', [UniFiController::class, 'testConnection'])->name('api.unifi.test-connection');
 
     // Device routes - pending must come before apiResource to avoid route matching issues

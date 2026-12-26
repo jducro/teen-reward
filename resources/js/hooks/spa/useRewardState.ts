@@ -124,9 +124,35 @@ export function useRewardState({
         return result ?? false;
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
+    const handleRedemption = useCallback(async (redemptionId: number, action: 'deliver' | 'cancel') => {
+        const result = await runSpaAction({
+            busyKey: `redemption:${action}:${redemptionId}`,
+            setBusyKey,
+            setPanelError,
+            setNotice,
+            action: async () => {
+                const response = (await request(`/api/redemptions/${redemptionId}/${action}`, {
+                    method: 'POST',
+                })) as ApiSuccessPayload;
+
+                setNotice(response.message ?? '');
+                await refresh();
+
+                return true;
+            },
+        });
+
+        return result ?? false;
+    }, [refresh, setBusyKey, setNotice, setPanelError]);
+
+    const deliverRedemption = useCallback((redemptionId: number) => handleRedemption(redemptionId, 'deliver'), [handleRedemption]);
+    const cancelRedemption = useCallback((redemptionId: number) => handleRedemption(redemptionId, 'cancel'), [handleRedemption]);
+
     return {
         redeemReward,
         redeemRewardForTeen,
+        deliverRedemption,
+        cancelRedemption,
         createReward,
         updateReward,
         deleteReward,

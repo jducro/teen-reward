@@ -85,7 +85,8 @@ class RewardController extends Controller
             return RewardRedemption::query()->create([
                 'user_id' => $lockedUser->id,
                 'reward_id' => $reward->id,
-                'status' => $reward->type === 'wifi' ? 'pending' : 'fulfilled',
+                'status' => $reward->type === 'wifi' ? 'pending' : RewardRedemption::AWAITING_DELIVERY,
+                'points_spent' => $reward->points_cost,
                 'redeemed_at' => now(),
                 'unifi_sync_status' => $reward->type === 'wifi' ? 'pending' : null,
             ]);
@@ -163,6 +164,7 @@ class RewardController extends Controller
             $lockedTeen->redemptions()->create([
                 'reward_id' => $reward->id,
                 'status' => 'fulfilled',
+                'points_spent' => $reward->points_cost,
                 'redeemed_at' => now(),
             ]);
 

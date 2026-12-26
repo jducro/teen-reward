@@ -40,7 +40,7 @@ class RewardLimitService
         return RewardRedemption::query()
             ->whereIn('user_id', $teenIds)
             ->whereIn('reward_id', $limitedRewards->modelKeys())
-            ->where('status', '!=', 'failed')
+            ->whereNotIn('status', ['failed', 'cancelled'])
             ->where('redeemed_at', '>=', $limitedRewards->map(fn (Reward $reward): CarbonImmutable => $this->periodStart($reward)->utc())->min())
             ->get(['id', 'user_id', 'reward_id', 'redeemed_at']);
     }

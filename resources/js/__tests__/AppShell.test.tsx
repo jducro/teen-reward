@@ -15,7 +15,7 @@ function renderApp(overrides: Record<string, unknown> = {}) {
         notice: '',
         panelError: '',
         isParent: false,
-        payload: { stats: { pendingClaims: 0 }, devices: [], teens: [] },
+        payload: { stats: { pendingClaims: 0 }, redemptionsToDeliver: [], devices: [], teens: [] },
         setPage: vi.fn(),
         dismissAlert: vi.fn(),
         ...overrides,

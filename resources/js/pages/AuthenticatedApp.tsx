@@ -24,6 +24,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
     }
 
     const pendingActionCount = app.payload.stats.pendingClaims
+        + app.payload.redemptionsToDeliver.length
         + app.payload.devices.filter((device) => device.status === 'pending_approval').length;
 
     return (
@@ -74,6 +75,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     {app.page === 'approvals' && app.isParent && (
                         <Approvals
                             claims={app.payload.claims}
+                            redemptionsToDeliver={app.payload.redemptionsToDeliver}
                             error={app.panelError}
                             devices={app.payload.devices}
                             busyKey={app.busyKey}
@@ -82,6 +84,8 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                             onClaimForTeen={app.claimChoreForTeen}
                             onApproveClaim={app.approveClaim}
                             onRejectClaim={app.rejectClaim}
+                            onDeliverRedemption={app.deliverRedemption}
+                            onCancelRedemption={app.cancelRedemption}
                             onApproveDevice={app.approveDevice}
                             onRejectDevice={app.rejectDevice}
                         />

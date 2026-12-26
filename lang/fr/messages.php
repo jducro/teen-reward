@@ -42,6 +42,11 @@ return [
         'limit_reached' => 'Limite atteinte pour cette récompense. Elle sera de nouveau disponible le :date.',
         'use_portal' => 'Connecte-toi au Wi-Fi invité et choisis ta récompense depuis le portail.',
     ],
+    'redemption' => [
+        'delivered' => 'Récompense remise.',
+        'cancelled' => 'Échange annulé. :points points rendus à :teen.',
+        'already_handled' => 'Cet échange a déjà été traité.',
+    ],
     'teen' => [
         'created' => 'Compte ado créé.',
         'updated' => 'Compte ado mis à jour.',

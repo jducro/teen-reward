@@ -58,12 +58,15 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
         onApproveClaim: vi.fn().mockResolvedValue(true),
         onRejectClaim: vi.fn().mockResolvedValue(true),
         onClaimForTeen: vi.fn().mockResolvedValue(true),
+        onDeliverRedemption: vi.fn().mockResolvedValue(true),
+        onCancelRedemption: vi.fn().mockResolvedValue(true),
         onApproveDevice: vi.fn().mockResolvedValue(true),
         onRejectDevice: vi.fn().mockResolvedValue(true),
     };
     renderInEnglish(
         <Approvals
             claims={[{ id: 3, status: 'pending', user: { id: 1, name: 'Alice' }, chore: { id: 8, title: 'Laundry', pointsValue: 10 } }]}
+            redemptionsToDeliver={[]}
             devices={[device, { ...device, id: 6, name: 'Old tablet', status: 'active' }]}
             busyKey=""
             teens={teens}
@@ -91,6 +94,7 @@ it('asks for an optional reason before rejecting a claim', async () => {
     renderInEnglish(
         <Approvals
             claims={[{ id: 3, status: 'pending', user: { id: 1, name: 'Alice' }, chore: { id: 8, title: 'Laundry', pointsValue: 10 } }]}
+            redemptionsToDeliver={[]}
             devices={[]}
             busyKey=""
             error="Server down"
@@ -98,6 +102,8 @@ it('asks for an optional reason before rejecting a claim', async () => {
             onApproveClaim={vi.fn()}
             onRejectClaim={onRejectClaim}
             onClaimForTeen={vi.fn()}
+            onDeliverRedemption={vi.fn()}
+            onCancelRedemption={vi.fn()}
             onApproveDevice={vi.fn()}
             onRejectDevice={vi.fn()}
         />,
@@ -113,6 +119,38 @@ it('asks for an optional reason before rejecting a claim', async () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject the mission' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('lists the rewards to hand over and confirms before giving points back', () => {
+    const onDeliverRedemption = vi.fn().mockResolvedValue(true);
+    const onCancelRedemption = vi.fn().mockResolvedValue(true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    renderInEnglish(
+        <Approvals
+            claims={[]}
+            redemptionsToDeliver={[{ id: 7, status: 'awaiting_delivery', pointsSpent: 60, voucherCode: null, redeemedAt: null, user: { id: 1, name: 'Alice' }, reward: { id: 2, name: 'Cinema' } }]}
+            devices={[]}
+            busyKey=""
+            teens={[]}
+            onApproveClaim={vi.fn()}
+            onRejectClaim={vi.fn()}
+            onClaimForTeen={vi.fn()}
+            onDeliverRedemption={onDeliverRedemption}
+            onCancelRedemption={onCancelRedemption}
+            onApproveDevice={vi.fn()}
+            onRejectDevice={vi.fn()}
+        />,
+    );
+
+    expect(screen.getByText('Alice • 60 pts')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Handed over' }));
+    expect(onDeliverRedemption).toHaveBeenCalledWith(7);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(confirm).toHaveBeenCalledWith('Cancel “Cinema” and give 60 points back to Alice?');
+    expect(onCancelRedemption).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancelRedemption).toHaveBeenCalledWith(7);
 });
 
 it('leads from each parent summary card to its screen', () => {

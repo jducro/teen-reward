@@ -6,11 +6,13 @@ import { SelectField } from '../components/Field';
 import ItemCard from '../components/ItemCard';
 import Panel from '../components/Panel';
 import ScreenHeading from '../components/ScreenHeading';
-import type { ApprovalsProps, Claim } from '../type';
+import type { ApprovalsProps, Claim, Redemption } from '../type';
 import Devices from './Devices';
+import { intlFormat } from 'date-fns';
 
 export default function Approvals({
   claims,
+  redemptionsToDeliver,
   error,
   devices,
   busyKey,
@@ -19,6 +21,8 @@ export default function Approvals({
   onClaimForTeen,
   onApproveClaim,
   onRejectClaim,
+  onDeliverRedemption,
+  onCancelRedemption,
   onApproveDevice,
   onRejectDevice,
 }: ApprovalsProps) {
@@ -28,6 +32,17 @@ export default function Approvals({
   // The selected teen may have been deleted since.
   const selectedTeen = teens.find((teen) => teen.id === selectedTeenId) ?? teens[0];
   const teenClaimOptions = selectedTeen ? availableChoresByTeen?.[selectedTeen.id] ?? [] : [];
+
+  async function cancelRedemption(redemption: Redemption) {
+    const message = intl.formatMessage(
+      { id: 'approvals.deliveries.confirmCancel', defaultMessage: 'Cancel “{reward}” and give {points} points back to {teen}?' },
+      { reward: redemption.reward?.name ?? '', points: redemption.pointsSpent ?? 0, teen: redemption.user?.name ?? '' },
+    );
+
+    if (window.confirm(message)) {
+      await onCancelRedemption(redemption.id);
+    }
+  }
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -69,6 +84,36 @@ export default function Approvals({
           onClose={() => setRejectedClaim(null)}
         />
       ) : null}
+
+      <Panel title={<>🎁 {intl.formatMessage({ id: 'approvals.deliveries.title', defaultMessage: 'Rewards to hand over' })}</>}>
+        {redemptionsToDeliver.length === 0 ? (
+          <p className="text-sm text-muted">{intl.formatMessage({ id: 'approvals.deliveries.empty', defaultMessage: 'No rewards to hand over.' })}</p>
+        ) : redemptionsToDeliver.map((redemption) => {
+          const deliverBusy = busyKey === `redemption:deliver:${redemption.id}`;
+          const cancelBusy = busyKey === `redemption:cancel:${redemption.id}`;
+          const actionBusy = deliverBusy || cancelBusy;
+
+          return (
+            <ItemCard
+              key={redemption.id}
+              title={redemption.reward?.name ?? intl.formatMessage({ id: 'common.fallback.reward', defaultMessage: 'Reward' })}
+              meta={<>
+                {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {redemption.pointsSpent ?? 0} pts
+                {redemption.redeemedAt ? ` • ${intlFormat(redemption.redeemedAt, { month: 'short', day: 'numeric' })}` : ''}
+              </>}
+            >
+              <div className="flex gap-2.5">
+                <Button variant="approve" disabled={actionBusy} onClick={() => void onDeliverRedemption(redemption.id)}>
+                  {deliverBusy ? '…' : intl.formatMessage({ id: 'approvals.deliveries.deliver', defaultMessage: 'Handed over' })}
+                </Button>
+                <Button variant="reject" disabled={actionBusy} onClick={() => void cancelRedemption(redemption)}>
+                  {cancelBusy ? '…' : intl.formatMessage({ id: 'common.action.cancel', defaultMessage: 'Cancel' })}
+                </Button>
+              </div>
+            </ItemCard>
+          );
+        })}
+      </Panel>
 
       <Devices
         devices={devices.filter((device) => device.status === 'pending_approval')}

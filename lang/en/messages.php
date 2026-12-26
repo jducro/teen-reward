@@ -42,6 +42,11 @@ return [
         'limit_reached' => 'The limit for this reward is reached. It will be available again on :date.',
         'use_portal' => 'Connect to the guest Wi-Fi and choose your reward from the portal.',
     ],
+    'redemption' => [
+        'delivered' => 'Reward marked as handed over.',
+        'cancelled' => 'Redemption cancelled. :teen got :points points back.',
+        'already_handled' => 'This redemption has already been handled.',
+    ],
     'teen' => [
         'created' => 'Teen account created.',
         'updated' => 'Teen account updated.',
