@@ -88,6 +88,7 @@ export default function Devices(props: DevicesProps) {
       ) : devices.map((device) => (
         <ItemCard
           key={device.id}
+          stacked={isParent}
           title={device.name || intl.formatMessage({ id: 'devices.unnamed', defaultMessage: 'Device' })}
           meta={<>{device.user ? `${device.user.name} · ` : ''}<code>{device.macAddress}</code></>}
           badge={pendingOnly ? null : (

@@ -59,6 +59,7 @@ export default function Approvals({
           return (
             <ItemCard
               key={claim.id}
+              stacked
               title={claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
               meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: claim.chore?.pointsValue ?? 0 })}</>}
             >
@@ -96,6 +97,7 @@ export default function Approvals({
           return (
             <ItemCard
               key={redemption.id}
+              stacked
               title={redemption.reward?.name ?? intl.formatMessage({ id: 'common.fallback.reward', defaultMessage: 'Reward' })}
               meta={<>
                 {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: redemption.pointsSpent ?? 0 })}
@@ -149,6 +151,7 @@ export default function Approvals({
               return (
                 <ItemCard
                   key={chore.id}
+                  stacked
                   title={chore.title}
                 >
                   <Button variant="approve" disabled={isClaimBusy} onClick={() => void onClaimForTeen(chore.id, selectedTeen.id)}>
