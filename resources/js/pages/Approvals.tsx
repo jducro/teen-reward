@@ -60,7 +60,7 @@ export default function Approvals({
             <ItemCard
               key={claim.id}
               title={claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
-              meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {claim.chore?.pointsValue ?? 0} pts</>}
+              meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: claim.chore?.pointsValue ?? 0 })}</>}
             >
               <div className="flex gap-2.5">
                 <Button variant="approve" disabled={actionBusy} onClick={() => void onApproveClaim(claim.id)}>
@@ -98,7 +98,7 @@ export default function Approvals({
               key={redemption.id}
               title={redemption.reward?.name ?? intl.formatMessage({ id: 'common.fallback.reward', defaultMessage: 'Reward' })}
               meta={<>
-                {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {redemption.pointsSpent ?? 0} pts
+                {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: redemption.pointsSpent ?? 0 })}
                 {redemption.redeemedAt ? ` • ${intlFormat(redemption.redeemedAt, { month: 'short', day: 'numeric' })}` : ''}
               </>}
             >
@@ -124,14 +124,14 @@ export default function Approvals({
         onReject={onRejectDevice}
       />
 
-      <Panel title={<>🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Claim for a teen' })}</>}>
+      <Panel title={<>🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Mission done by a teen' })}</>}>
         {!selectedTeen ? (
           <p className="text-sm text-muted">{intl.formatMessage({ id: 'teens.empty', defaultMessage: 'No teen accounts found.' })}</p>
         ) : (
           <>
             <SelectField
               id="claim-teen-select"
-              label={intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'View teen:' })}
+              label={intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'Which teen?' })}
               value={selectedTeen.id}
               onChange={(event) => setSelectedTeenId(Number(event.target.value))}
             >
@@ -141,7 +141,7 @@ export default function Approvals({
             </SelectField>
             {teenClaimOptions.length === 0 ? (
               <p className="text-sm text-muted">
-                {intl.formatMessage({ id: 'claims.noAvailableChores', defaultMessage: 'No available chores for this teen.' })}
+                {intl.formatMessage({ id: 'claims.noAvailableChores', defaultMessage: 'No mission to record for this teen.' })}
               </p>
             ) : teenClaimOptions.map((chore) => {
               const isClaimBusy = busyKey === `claim-for-teen:${chore.id}:${selectedTeen.id}`;
@@ -150,10 +150,12 @@ export default function Approvals({
                 <ItemCard
                   key={chore.id}
                   title={chore.title}
-                  meta={intl.formatMessage({ id: 'chore.points.label', defaultMessage: '{points} points' }, { points: chore.pointsValue })}
                 >
                   <Button variant="approve" disabled={isClaimBusy} onClick={() => void onClaimForTeen(chore.id, selectedTeen.id)}>
-                    {isClaimBusy ? '…' : intl.formatMessage({ id: 'claims.action.claimForTeen', defaultMessage: 'Claim' })}
+                    {isClaimBusy ? '…' : intl.formatMessage(
+                      { id: 'claims.action.givePoints', defaultMessage: 'Give {points, plural, one {# point} other {# points}}' },
+                      { points: chore.pointsValue },
+                    )}
                   </Button>
                 </ItemCard>
               );

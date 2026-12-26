@@ -78,7 +78,7 @@ class ExternalPortalTest extends TestCase
             ->assertSee('déjà associé à un autre compte');
 
         UserDevice::query()->where('mac_address', self::MAC)->update(['user_id' => $teen->id]);
-        $this->get('/portal')->assertOk()->assertSee($reward->name)->assertSee('100 points');
+        $this->get('/portal')->assertOk()->assertSee($reward->name)->assertSee('100 jetons');
     }
 
     public function test_authenticated_teen_must_confirm_before_the_verified_portal_device_is_registered(): void
@@ -231,7 +231,7 @@ class ExternalPortalTest extends TestCase
 
         $this->post('/portal/login', ['email' => $teen->email, 'password' => 'teen-password'])
             ->assertRedirect(route('portal.show'));
-        $this->get('/portal')->assertOk()->assertSee('Wi-Fi reward')->assertSee('30 points');
+        $this->get('/portal')->assertOk()->assertSee('Wi-Fi reward')->assertSee('30 jetons');
     }
 
     public function test_portal_login_route_allows_more_than_six_attempts_per_minute_from_a_shared_ip(): void

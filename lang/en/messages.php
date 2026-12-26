@@ -25,6 +25,7 @@ return [
         'submitted_for_approval' => 'Claim submitted for approval.',
         'only_pending_can_be_approved' => 'Only pending claims can be approved.',
         'approved' => 'Claim approved.',
+        'points_given' => '{1} :count point given to :teen.|[0,*] :count points given to :teen.',
         'only_pending_can_be_rejected' => 'Only pending claims can be rejected.',
         'rejected' => 'Claim rejected.',
     ],
