@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
 import Button from '../components/Button';
+import ClaimRejectDialog from '../components/ClaimRejectDialog';
 import { SelectField } from '../components/Field';
 import ItemCard from '../components/ItemCard';
 import Panel from '../components/Panel';
 import ScreenHeading from '../components/ScreenHeading';
-import type { ApprovalsProps } from '../type';
+import type { ApprovalsProps, Claim } from '../type';
 import Devices from './Devices';
 
 export default function Approvals({
   claims,
+  error,
   devices,
   busyKey,
   teens,
@@ -22,6 +24,7 @@ export default function Approvals({
 }: ApprovalsProps) {
   const intl = useIntl();
   const [selectedTeenId, setSelectedTeenId] = useState<number | null>(null);
+  const [rejectedClaim, setRejectedClaim] = useState<Claim | null>(null);
   // The selected teen may have been deleted since.
   const selectedTeen = teens.find((teen) => teen.id === selectedTeenId) ?? teens[0];
   const teenClaimOptions = selectedTeen ? availableChoresByTeen?.[selectedTeen.id] ?? [] : [];
@@ -48,7 +51,7 @@ export default function Approvals({
                 <Button variant="approve" disabled={actionBusy} onClick={() => void onApproveClaim(claim.id)}>
                   {approveBusy ? '…' : intl.formatMessage({ id: 'claims.action.approve', defaultMessage: 'Approve' })}
                 </Button>
-                <Button variant="reject" disabled={actionBusy} onClick={() => void onRejectClaim(claim.id)}>
+                <Button variant="reject" disabled={actionBusy} onClick={() => setRejectedClaim(claim)}>
                   {rejectBusy ? '…' : intl.formatMessage({ id: 'claims.action.reject', defaultMessage: 'Reject' })}
                 </Button>
               </div>
@@ -56,6 +59,16 @@ export default function Approvals({
           );
         })}
       </Panel>
+
+      {rejectedClaim ? (
+        <ClaimRejectDialog
+          claim={rejectedClaim}
+          busy={busyKey === `claim:reject:${rejectedClaim.id}`}
+          error={error}
+          onReject={onRejectClaim}
+          onClose={() => setRejectedClaim(null)}
+        />
+      ) : null}
 
       <Devices
         devices={devices.filter((device) => device.status === 'pending_approval')}

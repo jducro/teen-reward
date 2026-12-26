@@ -35,27 +35,3 @@ export function resolveErrorMessage(error: unknown) {
 
     return apiError?.message ?? 'Une erreur est survenue.';
 }
-
-export function levelFromCoins(coins: number) {
-    if (coins >= 1400) {
-        return 6;
-    }
-
-    if (coins >= 900) {
-        return 5;
-    }
-
-    if (coins >= 500) {
-        return 4;
-    }
-
-    if (coins >= 250) {
-        return 3;
-    }
-
-    if (coins >= 100) {
-        return 2;
-    }
-
-    return 1;
-}

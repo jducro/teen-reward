@@ -69,11 +69,11 @@ class ClaimService
     }
 
     /**
-     * Status of the teen's claim for the chore's current period, or null when the chore can be claimed.
+     * The teen's latest claim for the chore's current period, or null without one. Only a rejected claim can be made again.
      *
-     * @param  Collection<int, ChoreClaim>  $claims  Claims of a single teen
+     * @param  Collection<int, ChoreClaim>  $claims  Claims of a single teen, newest first
      */
-    public function currentClaimStatus(Chore $chore, Collection $claims, Carbon $now): ?string
+    public function currentClaim(Chore $chore, Collection $claims, Carbon $now): ?ChoreClaim
     {
         if (! $chore->isRecurring()) {
             return null;
@@ -85,7 +85,17 @@ class ClaimService
             fn (ChoreClaim $claim): bool => $claim->chore_id === $chore->id
                 && $claim->period_start !== null
                 && Carbon::parse($claim->period_start)->toDateString() === $periodStart
-        )?->status;
+        );
+    }
+
+    /**
+     * @param  Collection<int, ChoreClaim>  $claims  Claims of a single teen, newest first
+     */
+    public function canBeClaimed(Chore $chore, Collection $claims, Carbon $now): bool
+    {
+        $claim = $this->currentClaim($chore, $claims, $now);
+
+        return $claim === null || $claim->status === 'rejected';
     }
 
     /**
@@ -166,20 +176,20 @@ class ClaimService
     }
 
     /**
-     * Reject a pending claim.
+     * Reject a pending claim, which the teen can then make again.
      *
      * @return array{success: bool, message: string, status_code: int, claim?: ChoreClaim}
      */
-    public function rejectClaim(ChoreClaim $claim): array
+    public function rejectClaim(ChoreClaim $claim, ?string $reason = null): array
     {
-        return DB::transaction(function () use ($claim): array {
+        return DB::transaction(function () use ($claim, $reason): array {
             $lockedClaim = ChoreClaim::query()->lockForUpdate()->findOrFail($claim->id);
 
             if ($lockedClaim->status !== 'pending') {
                 return $this->failure(__('messages.claim.only_pending_can_be_rejected'));
             }
 
-            $lockedClaim->update(['status' => 'rejected']);
+            $lockedClaim->update(['status' => 'rejected', 'rejection_reason' => $reason]);
 
             return [
                 'success' => true,
@@ -210,6 +220,7 @@ class ClaimService
                 ->where('chore_id', $chore->id)
                 ->where('user_id', $lockedTeen->id)
                 ->whereDate('period_start', $periodStart)
+                ->where('status', '!=', 'rejected')
                 ->exists();
 
             if ($alreadyClaimed) {

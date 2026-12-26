@@ -18,6 +18,8 @@ export type User = {
     email: string;
     role: Role;
     pointsBalance: number;
+    /** The ban in effect, for a teen. */
+    ban?: TeenBanPeriod | null;
 };
 
 export type Chore = {
@@ -29,6 +31,8 @@ export type Chore = {
     emoji: string;
     active?: boolean;
     currentClaimStatus?: ClaimStatus | null;
+    /** Why the parent rejected the teen's latest claim. */
+    rejectionReason?: string | null;
     recurrenceType?: 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';
     recurrenceInterval?: number | null;
     recurrenceUnit?: 'days' | 'weeks' | 'months' | null;
@@ -39,6 +43,7 @@ export type ClaimStatus = 'pending' | 'approved' | 'rejected';
 export type Claim = {
     id: number;
     status: ClaimStatus;
+    rejectionReason?: string | null;
     createdAt?: string | null;
     user?: {
         id: number;
@@ -86,13 +91,24 @@ export type Reward = {
     portalOnly?: boolean;
 };
 
+export type TeenBanPeriod = {
+    id: number;
+    startsAt: string;
+    endsAt: string;
+    startsAtIso: string;
+    endsAtIso: string;
+    timeZone: string;
+    active: boolean;
+    revokeStatus: string | null;
+};
+
 export type Teen = {
     id: number;
     name: string;
     /** Null when a parent manages the account and the teen cannot sign in. */
     email: string | null;
     pointsBalance: number;
-    ban: { id: number; startsAt: string; endsAt: string; startsAtIso: string; endsAtIso: string; timeZone: string; active: boolean; revokeStatus: string | null } | null;
+    ban: TeenBanPeriod | null;
 };
 
 export type TeenDraft = {
@@ -173,11 +189,13 @@ export type LogoutHandler = () => Promise<void>;
 
 export type DashboardProps = {
     coins: number;
-    level: number;
     userName: string;
+    userId: number;
+    rewards: Reward[];
     pendingClaims: number;
     availableChores: number;
     rewardsRedeemed: number;
+    onNavigate: (page: AppPage) => void;
 };
 
 export type ParentDashboardProps = {
@@ -190,6 +208,7 @@ export type ParentDashboardProps = {
 };
 
 export type ApprovalsProps = {
+    error?: string;
     claims: Claim[];
     devices: Device[];
     busyKey: string;
@@ -197,7 +216,7 @@ export type ApprovalsProps = {
     availableChoresByTeen?: Record<number, Chore[]>;
     onClaimForTeen: (choreId: number, teenId: number) => Promise<boolean>;
     onApproveClaim: (claimId: number) => Promise<boolean>;
-    onRejectClaim: (claimId: number) => Promise<boolean>;
+    onRejectClaim: (claimId: number, reason: string) => Promise<boolean>;
     onApproveDevice: (deviceId: number) => Promise<unknown>;
     onRejectDevice: (deviceId: number) => Promise<unknown>;
 };

@@ -53,6 +53,13 @@ describe('App shell', () => {
         expect(logout).toHaveBeenCalledTimes(1);
     });
 
+    it('tells a banned teen until when', () => {
+        const ban = { id: 1, startsAt: '', endsAt: '', startsAtIso: '2026-12-26T10:00:00Z', endsAtIso: '2026-12-27T10:48:00Z', timeZone: 'Europe/Paris', active: true, revokeStatus: null };
+        renderApp({ user: { id: 1, name: 'Alice', role: 'teen', ban } });
+
+        expect(screen.getByText(/You are banned until December 27, 2026 at 11:48/)).toBeTruthy();
+    });
+
     it('disables the button while logging out', () => {
         renderApp({ busyKey: 'logout' });
 

@@ -19,7 +19,7 @@ export function useClaimState({
     setPanelError,
     setNotice,
 }: ClaimStateOptions) {
-    const updateClaim = useCallback(async (claimId: number, action: 'approve' | 'reject') => {
+    const updateClaim = useCallback(async (claimId: number, action: 'approve' | 'reject', body?: { reason: string }) => {
         const result = await runSpaAction({
             busyKey: `claim:${action}:${claimId}`,
             setBusyKey,
@@ -28,6 +28,7 @@ export function useClaimState({
             action: async () => {
                 const response = (await request(`/api/claims/${claimId}/${action}`, {
                     method: 'POST',
+                    body,
                 })) as ApiSuccessPayload;
 
                 setNotice(response.message ?? '');
@@ -41,7 +42,7 @@ export function useClaimState({
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
     const approveClaim = useCallback((claimId: number) => updateClaim(claimId, 'approve'), [updateClaim]);
-    const rejectClaim = useCallback((claimId: number) => updateClaim(claimId, 'reject'), [updateClaim]);
+    const rejectClaim = useCallback((claimId: number, reason: string) => updateClaim(claimId, 'reject', { reason }), [updateClaim]);
 
     return {
         approveClaim,

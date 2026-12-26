@@ -85,13 +85,22 @@ describe('Tasks availability', () => {
     it.each([
         ['pending', true],
         ['approved', true],
-        ['rejected', true],
+        ['rejected', false],
         [null, false],
     ] as const)('uses the current period status %s to disable the claim button', (currentClaimStatus, disabled) => {
         renderTasks(false, 'en', {}, [{ ...chores[0], recurrenceType: 'daily', currentClaimStatus }]);
 
         const button = screen.getByRole('button', { name: /^[✓⏳]$/ }) as HTMLButtonElement;
         expect(button.disabled).toBe(disabled);
+    });
+
+    it.each([
+        ['The floor is dirty', 'To redo: The floor is dirty'],
+        [null, 'You can do it again.'],
+    ])('tells a teen what to do with a rejected mission (%s)', (rejectionReason, text) => {
+        renderTasks(false, 'en', {}, [{ ...chores[0], recurrenceType: 'daily', currentClaimStatus: 'rejected', rejectionReason }]);
+
+        expect(screen.getByText(text)).toBeTruthy();
     });
 
     it('asks for confirmation before deleting a mission', () => {

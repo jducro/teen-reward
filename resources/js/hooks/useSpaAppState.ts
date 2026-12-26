@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../spa/api';
 import type { AppPage, BootstrapPayload } from '../type';
-import { EMPTY_PAYLOAD, levelFromCoins, resolveErrorMessage } from '../spa/utils';
+import { EMPTY_PAYLOAD, resolveErrorMessage } from '../spa/utils';
 import { useAuthState } from './spa/useAuthState';
 import { useChoreState } from './spa/useChoreState';
 import { useClaimState } from './spa/useClaimState';
@@ -49,7 +49,6 @@ export function useSpaAppState() {
     const isTeen = user?.role === 'teen';
     const isParent = user?.role === 'parent';
     const coins = user?.pointsBalance ?? 0;
-    const level = useMemo(() => levelFromCoins(coins), [coins]);
 
     const auth = useAuthState({
         refresh,
@@ -104,7 +103,6 @@ export function useSpaAppState() {
         isTeen,
         isParent,
         coins,
-        level,
         ...auth,
         ...chores,
         ...claims,

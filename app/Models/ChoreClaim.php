@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property Chore $chore
  * @property User $user
+ * @property string|null $rejection_reason
  */
 class ChoreClaim extends Model
 {
@@ -37,6 +38,7 @@ class ChoreClaim extends Model
         return [
             'id' => $this->id,
             'status' => $this->status,
+            'rejectionReason' => $this->rejection_reason,
             'createdAt' => $this->created_at?->toIso8601String(),
             'chore' => [
                 'id' => $this->chore->id,

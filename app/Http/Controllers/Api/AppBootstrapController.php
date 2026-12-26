@@ -90,6 +90,10 @@ class AppBootstrapController extends Controller
             );
         }
 
+        $currentClaims = $user->role === 'teen'
+            ? $chores->mapWithKeys(fn (Chore $chore): array => [$chore->id => $claimService->currentClaim($chore, $recentClaims, $now)])
+            : collect();
+
         $userTimezone = (string) config('app.user_timezone', 'Europe/Paris');
 
         return response()->json([
@@ -100,6 +104,7 @@ class AppBootstrapController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'pointsBalance' => $user->points_balance,
+                'ban' => $user->role === 'teen' ? $this->formatBan($user->activeBan(), $userTimezone) : null,
             ],
             'passkeys' => $user->passkeys()->orderBy('id')->get(['id', 'name', 'last_used_at'])->map(fn ($passkey) => [
                 'id' => $passkey->id,
@@ -107,7 +112,9 @@ class AppBootstrapController extends Controller
                 'lastUsedAt' => optional($passkey->last_used_at)->toIso8601String(),
             ])->values(),
             'stats' => [
-                'availableChores' => $chores->count(),
+                'availableChores' => $user->role === 'teen'
+                    ? count($this->getAvailableChores($chores, $recentClaims, $claimService, $now))
+                    : $chores->count(),
                 'pendingClaims' => $pendingClaims->count(),
                 'rewardsRedeemed' => $rewardsRedeemed,
             ],
@@ -116,21 +123,7 @@ class AppBootstrapController extends Controller
                 'name' => $teen->name,
                 'email' => $teen->email,
                 'pointsBalance' => $teen->points_balance,
-                'ban' => $teen->bans->map(function (TeenBan $ban) use ($userTimezone): array {
-                    $startsAt = $ban->starts_at->copy()->setTimezone($userTimezone);
-                    $endsAt = $ban->ends_at->copy()->setTimezone($userTimezone);
-
-                    return [
-                        'id' => $ban->id,
-                        'startsAt' => $startsAt->format('Y-m-d\\TH:i'),
-                        'endsAt' => $endsAt->format('Y-m-d\\TH:i'),
-                        'startsAtIso' => $startsAt->toIso8601String(),
-                        'endsAtIso' => $endsAt->toIso8601String(),
-                        'timeZone' => $userTimezone,
-                        'active' => $ban->isActive(),
-                        'revokeStatus' => $ban->wifi_revoke_status,
-                    ];
-                })->first(),
+                'ban' => $this->formatBan($teen->bans->first(), $userTimezone),
             ])->values(),
             'devices' => $devices->map(fn (UserDevice $device) => [
                 'id' => $device->id,
@@ -154,9 +147,8 @@ class AppBootstrapController extends Controller
                 'recurrenceInterval' => $chore->recurrence_interval,
                 'recurrenceUnit' => $chore->recurrence_unit,
                 'active' => (bool) $chore->active,
-                'currentClaimStatus' => $user->role === 'teen'
-                    ? $claimService->currentClaimStatus($chore, $recentClaims, $now)
-                    : null,
+                'currentClaimStatus' => $currentClaims->get($chore->id)?->status,
+                'rejectionReason' => $currentClaims->get($chore->id)?->rejection_reason,
                 'createdAt' => optional($chore->created_at)->toIso8601String(),
             ])->values(),
             'claims' => $pendingClaims->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
@@ -178,7 +170,31 @@ class AppBootstrapController extends Controller
     }
 
     /**
-     * Get available chores for a teen (not claimed in current period).
+     * @return array<string, mixed>|null
+     */
+    private function formatBan(?TeenBan $ban, string $userTimezone): ?array
+    {
+        if ($ban === null) {
+            return null;
+        }
+
+        $startsAt = $ban->starts_at->copy()->setTimezone($userTimezone);
+        $endsAt = $ban->ends_at->copy()->setTimezone($userTimezone);
+
+        return [
+            'id' => $ban->id,
+            'startsAt' => $startsAt->format('Y-m-d\\TH:i'),
+            'endsAt' => $endsAt->format('Y-m-d\\TH:i'),
+            'startsAtIso' => $startsAt->toIso8601String(),
+            'endsAtIso' => $endsAt->toIso8601String(),
+            'timeZone' => $userTimezone,
+            'active' => $ban->isActive(),
+            'revokeStatus' => $ban->wifi_revoke_status,
+        ];
+    }
+
+    /**
+     * Get available chores for a teen (not claimed in the current period, or rejected).
      *
      * @param  Collection<int, Chore>  $chores
      * @param  Collection<int, ChoreClaim>  $claims  Recent claims of that teen
@@ -187,7 +203,7 @@ class AppBootstrapController extends Controller
     private function getAvailableChores(Collection $chores, Collection $claims, ClaimService $claimService, Carbon $now): array
     {
         return $chores->filter(
-            fn (Chore $chore): bool => $claimService->currentClaimStatus($chore, $claims, $now) === null
+            fn (Chore $chore): bool => $claimService->canBeClaimed($chore, $claims, $now)
         )->map(fn (Chore $chore) => [
             'id' => $chore->id,
             'title' => $chore->title,

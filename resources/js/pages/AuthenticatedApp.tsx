@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useIntl } from 'react-intl';
 import AlertBanner from '../components/AlertBanner';
+import BanBanner from '../components/BanBanner';
 import Button from '../components/Button';
 import Navbar from '../components/Navbar';
 import type { SpaAppState } from '../hooks/useSpaAppState';
@@ -49,6 +50,8 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                 </Button>
             </div>
 
+            {app.user.ban ? <BanBanner ban={app.user.ban} /> : null}
+
             <AnimatePresence mode="wait">
                 <motion.div
                     key={app.page}
@@ -72,8 +75,10 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     {app.page === 'home' && !app.isParent && (
                         <Dashboard
                             coins={app.coins}
-                            level={app.level}
                             userName={app.user.name}
+                            userId={app.user.id}
+                            rewards={app.payload.rewards}
+                            onNavigate={app.setPage}
                             pendingClaims={app.payload.stats.pendingClaims}
                             availableChores={app.payload.stats.availableChores}
                             rewardsRedeemed={app.payload.stats.rewardsRedeemed}
@@ -83,6 +88,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                     {app.page === 'approvals' && app.isParent && (
                         <Approvals
                             claims={app.payload.claims}
+                            error={app.panelError}
                             devices={app.payload.devices}
                             busyKey={app.busyKey}
                             teens={app.payload.teens}

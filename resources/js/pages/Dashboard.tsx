@@ -2,47 +2,20 @@ import { motion } from 'framer-motion'
 import { useIntl } from 'react-intl'
 import HomeHeading from '../components/HomeHeading'
 import SummaryCard from '../components/SummaryCard'
-import type { DashboardProps } from '../type'
+import type { DashboardProps, Reward } from '../type'
 
 export default function Dashboard({
   coins,
-  level,
   userName,
+  userId,
+  rewards,
   pendingClaims,
   availableChores,
   rewardsRedeemed,
+  onNavigate,
 }: DashboardProps) {
   const intl = useIntl()
-
-  const levelNameIds = [
-    'dashboard.level.1',
-    'dashboard.level.2',
-    'dashboard.level.3',
-    'dashboard.level.4',
-    'dashboard.level.5',
-    'dashboard.level.6',
-  ] as const
-
-  const levelNameDefaults = [
-    'Broom Novice',
-    'Vacuum Apprentice',
-    'Ninja Apprentice 🏆',
-    'Master of Magnificent',
-    'Cleanliness Champion',
-    'Trash Legend',
-  ]
-
-  const previousLevelAt = thresholdForLevel(level - 1)
-  const nextLevelAt = thresholdForLevel(level)
-  const pct = level >= 6
-    ? 100
-    : Math.min(((coins - previousLevelAt) / Math.max(nextLevelAt - previousLevelAt, 1)) * 100, 100)
-  const nameId = levelNameIds[level - 1]
-  const nameDefault = levelNameDefaults[level - 1] ?? 'Novice'
-  const name = nameId
-    ? intl.formatMessage({ id: nameId, defaultMessage: nameDefault })
-    : intl.formatMessage({ id: 'dashboard.level.default', defaultMessage: 'Novice' })
-  const remaining = Math.max(nextLevelAt - coins, 0)
+  const goal = findGoal(rewards, coins, userId)
 
   return (
     <div className="grow pt-7.5 text-center min-[900px]:pt-2">
@@ -65,44 +38,54 @@ export default function Dashboard({
         >
           {coins}
         </motion.div>
-        <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-bold text-brand shadow-panel">
-          ⭐ {name}
-        </span>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-      >
-        {level < 6 ? (
-          <p className="mb-1.5 text-[13px] text-muted">
-            {intl.formatMessage({ id: 'dashboard.nextLevelIn', defaultMessage: 'Next level in {remaining} coins' }, { remaining })}
-          </p>
-        ) : null}
-        <div className="my-5 h-4 overflow-hidden rounded-full bg-neutral-soft">
-          <motion.div
-            className="h-full rounded-full bg-linear-to-r from-brand to-brand-warm"
-            initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 1.2, ease: 'easeOut' }}
-          />
-        </div>
-        <p className="mt-1.5 text-[13px] text-muted">
-          {level < 6
-            ? intl.formatMessage({ id: 'dashboard.progressPercent', defaultMessage: '{pct}% toward level {next}' }, { pct: Math.round(pct), next: level + 1 })
-            : intl.formatMessage({ id: 'dashboard.maxLevel', defaultMessage: 'Maximum level reached 🎉' })}
+      {goal ? (
+        <motion.button
+          type="button"
+          className="w-full cursor-pointer rounded-2xl border-none bg-white p-4 text-left font-sans text-ink shadow-panel"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          onClick={() => onNavigate('shop')}
+        >
+          <span className="block text-[13px] text-muted">{intl.formatMessage({ id: 'dashboard.goal.title', defaultMessage: 'Next reward' })}</span>
+          <span className="block text-lg font-extrabold wrap-anywhere">{goal.name}</span>
+          <span className="my-2 block h-4 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
+            <motion.span
+              className="block h-full rounded-full bg-linear-to-r from-brand to-brand-warm"
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min((coins / Math.max(goal.pointsCost, 1)) * 100, 100)}%` }}
+              transition={{ duration: 1.2, ease: 'easeOut' }}
+            />
+          </span>
+          <span className="block text-sm font-bold">
+            {coins >= goal.pointsCost
+              ? intl.formatMessage({ id: 'dashboard.goal.reached', defaultMessage: 'You have enough points 🎉' })
+              : intl.formatMessage(
+                { id: 'dashboard.goal.missing', defaultMessage: '{points, plural, one {# more point} other {# more points}} to go' },
+                { points: goal.pointsCost - coins },
+              )}
+          </span>
+        </motion.button>
+      ) : null}
+
+      {availableChores > 0 ? (
+        <motion.button
+          type="button"
+          className="mt-5 w-full animate-pulse-soft cursor-pointer rounded-2xl border-none bg-brand px-5 py-4 font-sans text-[15px] font-bold text-white"
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.5 }}
+          onClick={() => onNavigate('tasks')}
+        >
+          {intl.formatMessage({ id: 'dashboard.banner.teen', defaultMessage: '🎁 Available missions: {count}' }, { count: availableChores })}
+        </motion.button>
+      ) : (
+        <p className="mt-5 rounded-2xl bg-success-soft px-5 py-4 font-bold text-success">
+          {intl.formatMessage({ id: 'dashboard.banner.none', defaultMessage: '✅ No mission to do right now' })}
         </p>
-      </motion.div>
-
-      <motion.div
-        className="mt-5 animate-pulse-soft rounded-2xl bg-brand px-5 py-4 text-[15px] font-bold text-white"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.5 }}
-      >
-        {intl.formatMessage({ id: 'dashboard.banner.teen', defaultMessage: '🎁 Available missions: {count}' }, { count: availableChores })}
-      </motion.div>
+      )}
 
       <motion.div
         className="mt-4.5 grid grid-cols-3 gap-3"
@@ -118,30 +101,11 @@ export default function Dashboard({
   )
 }
 
-function thresholdForLevel(level: number) {
-  if (level <= 0) {
-    return 0
-  }
+/** The cheapest reward still out of reach, or else the most expensive one within reach. */
+function findGoal(rewards: Reward[], coins: number, userId: number): Reward | undefined {
+  const byCost = rewards
+    .filter((reward) => !reward.limitReachedBy.includes(userId))
+    .sort((left, right) => left.pointsCost - right.pointsCost)
 
-  if (level === 1) {
-    return 100
-  }
-
-  if (level === 2) {
-    return 250
-  }
-
-  if (level === 3) {
-    return 500
-  }
-
-  if (level === 4) {
-    return 900
-  }
-
-  if (level === 5) {
-    return 1400
-  }
-
-  return 2000
+  return byCost.find((reward) => reward.pointsCost > coins) ?? byCost.at(-1)
 }
