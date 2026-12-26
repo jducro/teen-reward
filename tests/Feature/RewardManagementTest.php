@@ -140,4 +140,17 @@ class RewardManagementTest extends TestCase
 
         $this->assertDatabaseEmpty('reward_redemptions');
     }
+
+    public function test_rewards_are_listed_from_the_cheapest(): void
+    {
+        foreach (['Park' => 300, 'Pizza' => 20, 'Movie' => 80, 'Cake' => 80] as $name => $cost) {
+            Reward::factory()->physical()->create(['name' => $name, 'points_cost' => $cost]);
+        }
+
+        foreach (['parent', 'teen'] as $role) {
+            $rewards = $this->actingAs(User::factory()->create(['role' => $role]))->getJson('/api/bootstrap')->json('rewards');
+
+            $this->assertSame(['Pizza', 'Cake', 'Movie', 'Park'], array_column($rewards, 'name'));
+        }
+    }
 }

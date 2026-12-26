@@ -78,7 +78,7 @@ class AppBootstrapController extends Controller
             ->get();
 
         $teenIds = $user->role === 'parent' ? $teens->modelKeys() : [$user->id];
-        $rewards = Reward::query()->latest()->get();
+        $rewards = Reward::query()->orderBy('points_cost')->orderBy('name')->get();
         $recentRedemptions = $rewardLimitService->recentRedemptions($rewards, $teenIds);
 
         $now = Carbon::now();
