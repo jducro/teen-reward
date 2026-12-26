@@ -158,6 +158,43 @@ it('lists the rewards to hand over and confirms before giving points back', () =
     expect(onCancelRedemption).toHaveBeenCalledWith(7);
 });
 
+function renderReview(props: Partial<Parameters<typeof Approvals>[0]> = {}) {
+    renderInEnglish(
+        <Approvals
+            claims={[]}
+            redemptionsToDeliver={[]}
+            devices={[]}
+            busyKey=""
+            teens={teens}
+            availableChoresByTeen={{ 1: [], 2: [] }}
+            onApproveClaim={vi.fn()}
+            onRejectClaim={vi.fn()}
+            onClaimForTeen={vi.fn()}
+            onDeliverRedemption={vi.fn()}
+            onCancelRedemption={vi.fn()}
+            onApproveDevice={vi.fn()}
+            onRejectDevice={vi.fn()}
+            {...props}
+        />,
+    );
+}
+
+it('hides the empty blocks and says when there is nothing to review', () => {
+    renderReview();
+
+    // Only the screen title is left.
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(screen.getByText(/Nothing to review/)).toBeTruthy();
+});
+
+it('keeps the teen picker while another teen has a mission to record', () => {
+    renderReview({ availableChoresByTeen: { 1: [], 2: [{ id: 9, title: 'Dishes', description: null, pointsValue: 5, category: 'quick', emoji: '🧹' }] } });
+
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+    expect(screen.getByLabelText('Which teen?')).toBeTruthy();
+    expect(screen.queryByText(/Nothing to review/)).toBeNull();
+});
+
 it('leads from each parent summary card to its screen', () => {
     const onNavigate = renderDashboard();
 

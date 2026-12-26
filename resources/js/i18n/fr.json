@@ -140,7 +140,6 @@
     "dashboard.parent.teens": "Jetons des ados",
     "approvals.claims.title": "Demandes de mission",
     "approvals.deliveries.title": "Récompenses à remettre",
-    "approvals.deliveries.empty": "Aucune récompense à remettre.",
     "approvals.deliveries.deliver": "Remise",
     "approvals.deliveries.confirmCancel": "Annuler « {reward} » et rendre {points, plural, one {# jeton} other {# jetons}} à {teen} ?",
 
@@ -195,7 +194,6 @@
     "tasks.title.parent": "Missions",
     "tasks.subtitle.parent": "Crée, modifie et supprime les missions",
     "tasks.subtitle.teen": "{coins, plural, one {# jeton accumulé} other {# jetons accumulés}}",
-    "tasks.approvals.empty": "Aucune demande en attente pour le moment.",
     "tasks.form.missionTitle": "Titre de la mission",
     "tasks.form.descriptionOptional": "Description (optionnelle)",
     "tasks.form.addMission": "Ajouter une mission",
