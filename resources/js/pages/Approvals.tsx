@@ -60,7 +60,7 @@ export default function Approvals({
             <ItemCard
               key={claim.id}
               title={claim.chore?.title ?? intl.formatMessage({ id: 'common.fallback.mission', defaultMessage: 'Mission' })}
-              meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {claim.chore?.pointsValue ?? 0} pts</>}
+              meta={<>{claim.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: claim.chore?.pointsValue ?? 0 })}</>}
             >
               <div className="flex gap-2.5">
                 <Button variant="approve" disabled={actionBusy} onClick={() => void onApproveClaim(claim.id)}>
@@ -98,7 +98,7 @@ export default function Approvals({
               key={redemption.id}
               title={redemption.reward?.name ?? intl.formatMessage({ id: 'common.fallback.reward', defaultMessage: 'Reward' })}
               meta={<>
-                {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {redemption.pointsSpent ?? 0} pts
+                {redemption.user?.name ?? intl.formatMessage({ id: 'common.fallback.teen', defaultMessage: 'Teen' })} • {intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: redemption.pointsSpent ?? 0 })}
                 {redemption.redeemedAt ? ` • ${intlFormat(redemption.redeemedAt, { month: 'short', day: 'numeric' })}` : ''}
               </>}
             >

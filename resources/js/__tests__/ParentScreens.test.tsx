@@ -142,7 +142,7 @@ it('lists the rewards to hand over and confirms before giving points back', () =
         />,
     );
 
-    expect(screen.getByText('Alice • 60 pts')).toBeTruthy();
+    expect(screen.getByText('Alice • 60 points')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Handed over' }));
     expect(onDeliverRedemption).toHaveBeenCalledWith(7);
 

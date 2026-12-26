@@ -65,7 +65,7 @@ export default function ParentDashboard({
                   </>
                 ) : null}
               >
-                <strong>{intl.formatMessage({ id: 'teens.card.points', defaultMessage: '{points} points' }, { points: teen.pointsBalance })}</strong>
+                <strong>{intl.formatMessage({ id: 'common.points', defaultMessage: '{points, plural, one {# point} other {# points}}' }, { points: teen.pointsBalance })}</strong>
               </ItemCard>
             ))
           )}

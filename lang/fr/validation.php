@@ -124,6 +124,9 @@ return [
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
 
     'attributes' => [
+        'points_balance' => 'solde de jetons',
+        'points_cost' => 'coût en jetons',
+        'points_value' => 'valeur en jetons',
         'reason' => 'motif',
     ],
 ];

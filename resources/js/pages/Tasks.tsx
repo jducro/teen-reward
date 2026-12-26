@@ -106,7 +106,7 @@ export default function Tasks({
       >
         {canManage
           ? intl.formatMessage({ id: 'tasks.subtitle.parent', defaultMessage: 'Create, edit and delete missions' })
-          : intl.formatMessage({ id: 'tasks.subtitle.teen', defaultMessage: '{coins} ChoreCoins earned' }, { coins })}
+          : intl.formatMessage({ id: 'tasks.subtitle.teen', defaultMessage: '{coins} points earned' }, { coins })}
       </ScreenHeading>
 
       {canManage ? (
