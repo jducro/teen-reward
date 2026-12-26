@@ -83,6 +83,11 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
     fireEvent.change(screen.getByLabelText('Which teen?'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Give 5 points' }));
 
+    // Buttons keep the same place whatever the length of the title.
+    for (const button of [approveClaim, approveDevice, screen.getByRole('button', { name: 'Give 5 points' })]) {
+        expect(button.closest('article')?.className).toContain('flex-col');
+    }
+
     expect(handlers.onApproveClaim).toHaveBeenCalledWith(3);
     expect(handlers.onApproveDevice).toHaveBeenCalledWith(5);
     expect(handlers.onClaimForTeen).toHaveBeenCalledWith(9, 2);
