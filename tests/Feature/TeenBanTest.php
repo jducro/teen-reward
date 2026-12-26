@@ -252,6 +252,20 @@ class TeenBanTest extends TestCase
             ->assertJsonPath('teens.1.ban.id', $secondBan->id);
     }
 
+    public function test_a_teen_is_told_about_their_ban_only_while_it_is_active(): void
+    {
+        $teen = User::factory()->create(['role' => 'teen']);
+        $this->actingAs($teen)->getJson('/api/bootstrap')->assertOk()->assertJsonPath('user.ban', null);
+
+        $ban = $this->createActiveBan($teen);
+        $this->getJson('/api/bootstrap')
+            ->assertJsonPath('user.ban.id', $ban->id)
+            ->assertJsonPath('user.ban.active', true);
+
+        $this->travelTo($ban->ends_at);
+        $this->getJson('/api/bootstrap')->assertJsonPath('user.ban', null);
+    }
+
     public function test_ban_ends_at_the_exact_end_instant(): void
     {
         $teen = User::factory()->create(['role' => 'teen']);

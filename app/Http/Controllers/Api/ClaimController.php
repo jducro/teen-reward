@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\HistoryRequest;
+use App\Http\Requests\RejectClaimRequest;
 use App\Models\Chore;
 use App\Models\ChoreClaim;
 use App\Models\User;
@@ -80,11 +81,9 @@ class ClaimController extends Controller
         ], $result['status_code']);
     }
 
-    public function reject(Request $request, ChoreClaim $claim): JsonResponse
+    public function reject(RejectClaimRequest $request, ChoreClaim $claim): JsonResponse
     {
-        abort_unless($request->user()?->role === 'parent', 403);
-
-        $result = $this->claimService->rejectClaim($claim);
+        $result = $this->claimService->rejectClaim($claim, $request->validated('reason'));
 
         return response()->json([
             'message' => $result['message'],

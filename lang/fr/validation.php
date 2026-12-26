@@ -123,5 +123,7 @@ return [
     'url' => 'Le format du champ :attribute n\'est pas valide.',
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
 
-    'attributes' => [],
+    'attributes' => [
+        'reason' => 'motif',
+    ],
 ];

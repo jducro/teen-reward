@@ -80,6 +80,11 @@ export default function Activity({ teens, isParent }: ActivityProps) {
               {isParent && claim.user?.name ? `${claim.user.name} • ` : ''}
               {claim.createdAt ? intlFormat(claim.createdAt, dateFormat) : ''}
             </>}
+            badge={claim.rejectionReason ? (
+              <p className="text-xs wrap-anywhere">
+                {intl.formatMessage({ id: 'claims.rejectionReason', defaultMessage: 'Reason: {reason}' }, { reason: claim.rejectionReason })}
+              </p>
+            ) : null}
           >
             <StatusBadge status={claim.status}>
               {intl.formatMessage({ id: `claim.status.${claim.status}`, defaultMessage: claim.status })}

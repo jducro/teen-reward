@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -84,6 +84,35 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
     expect(handlers.onApproveDevice).toHaveBeenCalledWith(5);
     expect(handlers.onClaimForTeen).toHaveBeenCalledWith(9, 2);
     expect(screen.queryByText('Old tablet')).toBeNull();
+});
+
+it('asks for an optional reason before rejecting a claim', async () => {
+    const onRejectClaim = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    renderInEnglish(
+        <Approvals
+            claims={[{ id: 3, status: 'pending', user: { id: 1, name: 'Alice' }, chore: { id: 8, title: 'Laundry', pointsValue: 10 } }]}
+            devices={[]}
+            busyKey=""
+            error="Server down"
+            teens={[]}
+            onApproveClaim={vi.fn()}
+            onRejectClaim={onRejectClaim}
+            onClaimForTeen={vi.fn()}
+            onApproveDevice={vi.fn()}
+            onRejectDevice={vi.fn()}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(onRejectClaim).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: ' Still wet ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject the mission' }));
+
+    expect(onRejectClaim).toHaveBeenCalledWith(3, 'Still wet');
+    expect((await screen.findByRole('alert')).textContent).toBe('Server down');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject the mission' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
 it('leads from each parent summary card to its screen', () => {
