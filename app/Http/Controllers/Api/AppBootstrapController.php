@@ -48,9 +48,17 @@ class AppBootstrapController extends Controller
             ->get();
 
         $rewardsRedeemed = RewardRedemption::query()
-            ->where('status', 'fulfilled')
+            ->whereIn('status', ['fulfilled', RewardRedemption::AWAITING_DELIVERY])
             ->when($user->role !== 'parent', fn ($query) => $query->where('user_id', $user->id))
             ->count();
+
+        $redemptionsToDeliver = $user->role === 'parent'
+            ? RewardRedemption::query()
+                ->where('status', RewardRedemption::AWAITING_DELIVERY)
+                ->with(['reward', 'user'])
+                ->orderBy('id')
+                ->get()
+            : new Collection;
 
         $teens = $user->role === 'parent'
             ? User::query()
@@ -152,6 +160,7 @@ class AppBootstrapController extends Controller
                 'createdAt' => optional($chore->created_at)->toIso8601String(),
             ])->values(),
             'claims' => $pendingClaims->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
+            'redemptionsToDeliver' => $redemptionsToDeliver->map(fn (RewardRedemption $redemption): array => $redemption->toApiArray())->values(),
             'rewards' => $rewards
                 ->map(fn (Reward $reward) => [
                     'id' => $reward->id,

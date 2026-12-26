@@ -15,6 +15,9 @@ class RewardRedemption extends Model
 {
     use HasFactory;
 
+    /** Paid by a teen, and still to be handed over by a parent. */
+    public const AWAITING_DELIVERY = 'awaiting_delivery';
+
     protected $guarded = [];
 
     protected $casts = [
@@ -42,5 +45,23 @@ class RewardRedemption extends Model
     public function deviceAccessGrants(): HasMany
     {
         return $this->hasMany(DeviceAccessGrant::class);
+    }
+
+    /**
+     * Load `reward` and `user` first when formatting a list.
+     *
+     * @return array<string, mixed>
+     */
+    public function toApiArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status,
+            'pointsSpent' => $this->points_spent,
+            'voucherCode' => $this->voucher_code,
+            'redeemedAt' => $this->redeemed_at?->toIso8601String(),
+            'user' => $this->user ? ['id' => $this->user->id, 'name' => $this->user->name] : null,
+            'reward' => $this->reward ? ['id' => $this->reward->id, 'name' => $this->reward->name] : null,
+        ];
     }
 }
