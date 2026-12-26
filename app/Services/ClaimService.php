@@ -13,16 +13,27 @@ class ClaimService
 {
     /**
      * Calculate the period start date for a chore based on its recurrence rules.
+     *
+     * Periods follow the calendar of the family's time zone. Only the date of the result is meaningful.
      */
     public function calculatePeriodStart(Chore $chore, Carbon $now): Carbon
     {
+        $today = $this->familyDate($now);
+
         return match ($chore->recurrence_type) {
-            'daily' => $now->copy()->startOfDay(),
-            'weekly' => $now->copy()->startOfWeek(),
-            'monthly' => $now->copy()->startOfMonth(),
-            'custom' => $this->calculateCustomPeriodStart($chore, $now),
-            default => $now->copy()->startOfDay(),
+            'weekly' => $today->startOfWeek(),
+            'monthly' => $today->startOfMonth(),
+            'custom' => $this->calculateCustomPeriodStart($chore, $today),
+            default => $today,
         };
+    }
+
+    /**
+     * The family's calendar date at the given moment, as midnight UTC so that clock changes cannot skew date arithmetic.
+     */
+    private function familyDate(Carbon $moment): Carbon
+    {
+        return Carbon::parse($moment->copy()->setTimezone((string) config('app.user_timezone', 'Europe/Paris'))->toDateString(), 'UTC');
     }
 
     /**
@@ -31,21 +42,21 @@ class ClaimService
      * Weeks are counted from the Monday of the creation week and months from the first day of
      * the creation month, so periods match the calendar and short months are never skipped.
      */
-    private function calculateCustomPeriodStart(Chore $chore, Carbon $now): Carbon
+    private function calculateCustomPeriodStart(Chore $chore, Carbon $today): Carbon
     {
         $interval = (int) ($chore->recurrence_interval ?? 1);
         $unit = $chore->recurrence_unit ?: 'days';
-        $createdAt = Carbon::parse($chore->created_at);
+        $createdOn = $this->familyDate(Carbon::parse($chore->created_at));
         $anchor = match ($unit) {
-            'weeks' => $createdAt->startOfWeek(),
-            'months' => $createdAt->startOfMonth(),
-            default => $createdAt->startOfDay(),
+            'weeks' => $createdOn->startOfWeek(),
+            'months' => $createdOn->startOfMonth(),
+            default => $createdOn,
         };
         $diff = (int) match ($unit) {
-            'days' => $anchor->diffInDays($now),
-            'weeks' => $anchor->diffInWeeks($now),
-            'months' => $anchor->diffInMonths($now),
-            default => $anchor->diffInDays($now),
+            'days' => $anchor->diffInDays($today),
+            'weeks' => $anchor->diffInWeeks($today),
+            'months' => $anchor->diffInMonths($today),
+            default => $anchor->diffInDays($today),
         };
         $periodCount = intdiv($diff, max($interval, 1));
 
