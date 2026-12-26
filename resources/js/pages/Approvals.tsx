@@ -32,6 +32,10 @@ export default function Approvals({
   // The selected teen may have been deleted since.
   const selectedTeen = teens.find((teen) => teen.id === selectedTeenId) ?? teens[0];
   const teenClaimOptions = selectedTeen ? availableChoresByTeen?.[selectedTeen.id] ?? [] : [];
+  const pendingDevices = devices.filter((device) => device.status === 'pending_approval');
+  // Stays up while another teen can be picked, even if the selected one has no mission.
+  const canClaimForTeen = teens.some((teen) => (availableChoresByTeen?.[teen.id]?.length ?? 0) > 0);
+  const nothingToReview = !claims.length && !redemptionsToDeliver.length && !pendingDevices.length && !canClaimForTeen;
 
   async function cancelRedemption(redemption: Redemption) {
     const message = intl.formatMessage(
@@ -48,10 +52,14 @@ export default function Approvals({
     <div className="grid grid-cols-1 gap-4">
       <ScreenHeading title={<>✅ {intl.formatMessage({ id: 'nav.approvals', defaultMessage: 'To review' })}</>} />
 
-      <Panel title={<>🧾 {intl.formatMessage({ id: 'approvals.claims.title', defaultMessage: 'Mission requests' })}</>}>
-        {claims.length === 0 ? (
-          <p className="text-sm text-muted">{intl.formatMessage({ id: 'tasks.approvals.empty', defaultMessage: 'No pending claims right now.' })}</p>
-        ) : claims.map((claim) => {
+      {nothingToReview ? (
+        <Panel>
+          <p className="text-center text-sm text-muted">{intl.formatMessage({ id: 'dashboard.parent.upToDate', defaultMessage: '✅ Nothing to review' })}</p>
+        </Panel>
+      ) : null}
+
+      {claims.length > 0 ? <Panel title={<>🧾 {intl.formatMessage({ id: 'approvals.claims.title', defaultMessage: 'Mission requests' })}</>}>
+        {claims.map((claim) => {
           const approveBusy = busyKey === `claim:approve:${claim.id}`;
           const rejectBusy = busyKey === `claim:reject:${claim.id}`;
           const actionBusy = approveBusy || rejectBusy;
@@ -74,7 +82,7 @@ export default function Approvals({
             </ItemCard>
           );
         })}
-      </Panel>
+      </Panel> : null}
 
       {rejectedClaim ? (
         <ClaimRejectDialog
@@ -86,10 +94,8 @@ export default function Approvals({
         />
       ) : null}
 
-      <Panel title={<>🎁 {intl.formatMessage({ id: 'approvals.deliveries.title', defaultMessage: 'Rewards to hand over' })}</>}>
-        {redemptionsToDeliver.length === 0 ? (
-          <p className="text-sm text-muted">{intl.formatMessage({ id: 'approvals.deliveries.empty', defaultMessage: 'No rewards to hand over.' })}</p>
-        ) : redemptionsToDeliver.map((redemption) => {
+      {redemptionsToDeliver.length > 0 ? <Panel title={<>🎁 {intl.formatMessage({ id: 'approvals.deliveries.title', defaultMessage: 'Rewards to hand over' })}</>}>
+        {redemptionsToDeliver.map((redemption) => {
           const deliverBusy = busyKey === `redemption:deliver:${redemption.id}`;
           const cancelBusy = busyKey === `redemption:cancel:${redemption.id}`;
           const actionBusy = deliverBusy || cancelBusy;
@@ -115,57 +121,55 @@ export default function Approvals({
             </ItemCard>
           );
         })}
-      </Panel>
+      </Panel> : null}
 
-      <Devices
-        devices={devices.filter((device) => device.status === 'pending_approval')}
-        isParent
-        pendingOnly
-        busyKey={busyKey}
-        onApprove={onApproveDevice}
-        onReject={onRejectDevice}
-      />
+      {pendingDevices.length > 0 ? (
+        <Devices
+          devices={pendingDevices}
+          isParent
+          pendingOnly
+          busyKey={busyKey}
+          onApprove={onApproveDevice}
+          onReject={onRejectDevice}
+        />
+      ) : null}
 
-      <Panel title={<>🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Mission done by a teen' })}</>}>
-        {!selectedTeen ? (
-          <p className="text-sm text-muted">{intl.formatMessage({ id: 'teens.empty', defaultMessage: 'No teen accounts found.' })}</p>
-        ) : (
-          <>
-            <SelectField
-              id="claim-teen-select"
-              label={intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'Which teen?' })}
-              value={selectedTeen.id}
-              onChange={(event) => setSelectedTeenId(Number(event.target.value))}
-            >
-              {teens.map((teen) => (
-                <option key={teen.id} value={teen.id}>{teen.name}</option>
-              ))}
-            </SelectField>
-            {teenClaimOptions.length === 0 ? (
-              <p className="text-sm text-muted">
-                {intl.formatMessage({ id: 'claims.noAvailableChores', defaultMessage: 'No mission to record for this teen.' })}
-              </p>
-            ) : teenClaimOptions.map((chore) => {
-              const isClaimBusy = busyKey === `claim-for-teen:${chore.id}:${selectedTeen.id}`;
+      {canClaimForTeen && selectedTeen ? (
+        <Panel title={<>🧑‍🎓 {intl.formatMessage({ id: 'claims.parent.quickClaim.title', defaultMessage: 'Mission done by a teen' })}</>}>
+          <SelectField
+            id="claim-teen-select"
+            label={intl.formatMessage({ id: 'parent.selectTeen', defaultMessage: 'Which teen?' })}
+            value={selectedTeen.id}
+            onChange={(event) => setSelectedTeenId(Number(event.target.value))}
+          >
+            {teens.map((teen) => (
+              <option key={teen.id} value={teen.id}>{teen.name}</option>
+            ))}
+          </SelectField>
+          {teenClaimOptions.length === 0 ? (
+            <p className="text-sm text-muted">
+              {intl.formatMessage({ id: 'claims.noAvailableChores', defaultMessage: 'No mission to record for this teen.' })}
+            </p>
+          ) : teenClaimOptions.map((chore) => {
+            const isClaimBusy = busyKey === `claim-for-teen:${chore.id}:${selectedTeen.id}`;
 
-              return (
-                <ItemCard
-                  key={chore.id}
-                  stacked
-                  title={chore.title}
-                >
-                  <Button variant="approve" disabled={isClaimBusy} onClick={() => void onClaimForTeen(chore.id, selectedTeen.id)}>
-                    {isClaimBusy ? '…' : intl.formatMessage(
-                      { id: 'claims.action.givePoints', defaultMessage: 'Give {points, plural, one {# point} other {# points}}' },
-                      { points: chore.pointsValue },
-                    )}
-                  </Button>
-                </ItemCard>
-              );
-            })}
-          </>
-        )}
-      </Panel>
+            return (
+              <ItemCard
+                key={chore.id}
+                stacked
+                title={chore.title}
+              >
+                <Button variant="approve" disabled={isClaimBusy} onClick={() => void onClaimForTeen(chore.id, selectedTeen.id)}>
+                  {isClaimBusy ? '…' : intl.formatMessage(
+                    { id: 'claims.action.givePoints', defaultMessage: 'Give {points, plural, one {# point} other {# points}}' },
+                    { points: chore.pointsValue },
+                  )}
+                </Button>
+              </ItemCard>
+            );
+          })}
+        </Panel>
+      ) : null}
     </div>
   );
 }
