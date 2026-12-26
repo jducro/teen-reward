@@ -11,7 +11,7 @@
     <title>{{ __('portal.title') }}</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0');
-        :root { color-scheme: light; font-family: 'Nunito', system-ui, sans-serif; color: #333; background: #fff8f0; }
+        :root { color-scheme: light; font-family: 'Nunito', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'; color: #333; background: #fff8f0; }
         * { box-sizing: border-box; }
         body { min-height: 100vh; margin: 0; padding: 28px 16px; background: #fff8f0; }
         main { width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; border: 3px solid #ffd93d; border-radius: 24px; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.08); }
