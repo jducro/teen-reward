@@ -25,6 +25,7 @@ return [
         'submitted_for_approval' => 'Demande envoyée pour validation.',
         'only_pending_can_be_approved' => 'Seules les demandes en attente peuvent être approuvées.',
         'approved' => 'Demande approuvée.',
+        'points_given' => '[0,1] :count point donné à :teen.|[2,*] :count points donnés à :teen.',
         'only_pending_can_be_rejected' => 'Seules les demandes en attente peuvent être refusées.',
         'rejected' => 'Demande refusée.',
     ],

@@ -242,7 +242,7 @@ class ClaimService
             return [
                 'success' => true,
                 'message' => $approved
-                    ? __('messages.claim.approved')
+                    ? trans_choice('messages.claim.points_given', $chore->points_value, ['teen' => $lockedTeen->name])
                     : __('messages.claim.submitted_for_approval'),
                 'claim' => $claim,
                 'status_code' => 201,

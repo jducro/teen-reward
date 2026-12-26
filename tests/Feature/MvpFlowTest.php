@@ -114,7 +114,8 @@ class MvpFlowTest extends TestCase
             ->postJson("/api/chores/{$chore->id}/claim-for-teen", [
                 'teen_id' => $teen->id,
             ])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('message', trans_choice('messages.claim.points_given', 10, ['teen' => $teen->name]));
 
         $this->assertDatabaseHas('chore_claims', [
             'chore_id' => $chore->id,
