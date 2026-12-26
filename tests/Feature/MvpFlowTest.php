@@ -8,6 +8,7 @@ use App\Models\Reward;
 use App\Models\User;
 use App\Services\UniFiService;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class MvpFlowTest extends TestCase
@@ -114,7 +115,8 @@ class MvpFlowTest extends TestCase
             ->postJson("/api/chores/{$chore->id}/claim-for-teen", [
                 'teen_id' => $teen->id,
             ])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('message', trans_choice('messages.claim.points_given', 10, ['teen' => $teen->name]));
 
         $this->assertDatabaseHas('chore_claims', [
             'chore_id' => $chore->id,
@@ -125,6 +127,31 @@ class MvpFlowTest extends TestCase
 
         $teen->refresh();
         $this->assertSame(10, $teen->points_balance);
+    }
+
+    #[DataProvider('givenPoints')]
+    public function test_the_message_agrees_with_the_number_of_points_given(int $points, string $message): void
+    {
+        $this->app->setLocale('fr');
+        $parent = User::factory()->create(['role' => 'parent']);
+        $teen = User::factory()->create(['role' => 'teen', 'name' => 'Alice']);
+        $chore = Chore::factory()->create(['points_value' => $points, 'created_by' => $parent->id]);
+
+        $this->actingAs($parent)
+            ->postJson("/api/chores/{$chore->id}/claim-for-teen", ['teen_id' => $teen->id])
+            ->assertCreated()
+            ->assertJsonPath('message', $message);
+    }
+
+    /**
+     * @return array<string, array{int, string}>
+     */
+    public static function givenPoints(): array
+    {
+        return [
+            'one' => [1, '1 jeton donné à Alice.'],
+            'several' => [10, '10 jetons donnés à Alice.'],
+        ];
     }
 
     public function test_parent_cannot_create_claim_twice_for_same_period(): void

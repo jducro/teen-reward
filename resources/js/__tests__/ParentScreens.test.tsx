@@ -80,8 +80,8 @@ it('gathers claims, pending devices and claims on behalf of a teen', () => {
     const [approveClaim, approveDevice] = screen.getAllByRole('button', { name: 'Approve' });
     fireEvent.click(approveClaim);
     fireEvent.click(approveDevice);
-    fireEvent.change(screen.getByLabelText('View teen:'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Claim' }));
+    fireEvent.change(screen.getByLabelText('Which teen?'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Give 5 points' }));
 
     expect(handlers.onApproveClaim).toHaveBeenCalledWith(3);
     expect(handlers.onApproveDevice).toHaveBeenCalledWith(5);
@@ -142,7 +142,7 @@ it('lists the rewards to hand over and confirms before giving points back', () =
         />,
     );
 
-    expect(screen.getByText('Alice • 60 pts')).toBeTruthy();
+    expect(screen.getByText('Alice • 60 points')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Handed over' }));
     expect(onDeliverRedemption).toHaveBeenCalledWith(7);
 

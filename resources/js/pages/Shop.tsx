@@ -66,7 +66,7 @@ export default function Shop({
         <span className="text-xl text-brand-warm">
           {canManage
             ? intl.formatMessage({ id: 'shop.manageTitle', defaultMessage: 'Manage rewards' })
-            : intl.formatMessage({ id: 'shop.coins', defaultMessage: '💰 {coins} ChoreCoins' }, { coins })}
+            : intl.formatMessage({ id: 'shop.coins', defaultMessage: '💰 {coins} points' }, { coins })}
         </span>
       </ScreenHeading>
 
