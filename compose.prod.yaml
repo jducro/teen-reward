@@ -20,12 +20,16 @@ services:
     <<: *app
     build: !reset null
     command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3"]
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
     depends_on: [app]
 
   scheduler:
     <<: *app
     build: !reset null
     command: ["php", "/var/www/html/artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
     depends_on: [app]
 
   mariadb:
