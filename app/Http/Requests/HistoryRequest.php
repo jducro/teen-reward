@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 class HistoryRequest extends FormRequest
 {
-    public const int PER_PAGE = 20;
+    public const int PER_PAGE = 10;
 
     public function authorize(): bool
     {
