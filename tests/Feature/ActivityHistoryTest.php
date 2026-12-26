@@ -22,15 +22,15 @@ class ActivityHistoryTest extends TestCase
     }
 
     #[DataProvider('histories')]
-    public function test_history_is_served_twenty_at_a_time_newest_first(string $history): void
+    public function test_history_is_served_ten_at_a_time_newest_first(string $history): void
     {
         $teen = User::factory()->create(['role' => 'teen']);
-        $ids = $this->createHistory($history, $teen, 45);
+        $ids = $this->createHistory($history, $teen, 25);
         $this->actingAs($teen);
 
-        $firstPage = $this->getJson("/api/{$history}")->assertOk()->assertJsonCount(20, 'data');
+        $firstPage = $this->getJson("/api/{$history}")->assertOk()->assertJsonCount(10, 'data');
         $newerIds = $this->createHistory($history, $teen, 1);
-        $secondPage = $this->getJson("/api/{$history}?cursor=".$firstPage->json('nextCursor'))->assertOk()->assertJsonCount(20, 'data');
+        $secondPage = $this->getJson("/api/{$history}?cursor=".$firstPage->json('nextCursor'))->assertOk()->assertJsonCount(10, 'data');
         $lastPage = $this->getJson("/api/{$history}?cursor=".$secondPage->json('nextCursor'))
             ->assertOk()
             ->assertJsonCount(5, 'data')
