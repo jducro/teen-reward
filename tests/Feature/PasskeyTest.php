@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Responses\PasskeyLoginResponse;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,7 +61,7 @@ class PasskeyTest extends TestCase
         $parent = User::factory()->create(['role' => 'parent']);
         $passkey = new Passkey;
         $passkey->setRelation('user', $parent);
-        $request = Request::create('/passkeys/login', 'POST');
+        $request = Request::create('/passkeys/login?portal=1', 'POST');
         $request->setLaravelSession(app('session.store'));
         $request->session()->put('external_portal', ['mac' => 'aa:bb:cc:dd:ee:ff']);
 
@@ -72,5 +73,50 @@ class PasskeyTest extends TestCase
 
         $this->assertTrue(Passkeys::allowsLogin($request, $teenPasskey));
         $this->assertSame('aa:bb:cc:dd:ee:ff', $request->session()->get('external_portal_login_mac'));
+    }
+
+    public function test_parent_can_sign_in_to_the_app_with_a_passkey_after_opening_the_portal(): void
+    {
+        $passkey = new Passkey;
+        $passkey->setRelation('user', User::factory()->create(['role' => 'parent']));
+        $request = Request::create('/passkeys/login', 'POST');
+        $request->setLaravelSession(app('session.store'));
+        $request->session()->put('external_portal', ['mac' => 'aa:bb:cc:dd:ee:ff', 'site' => 'default']);
+
+        $this->assertTrue(Passkeys::allowsLogin($request, $passkey));
+        $this->assertNull($request->session()->get('external_portal_login_mac'));
+        $this->assertSame(url('/'), $this->redirectAfterLogin($request));
+    }
+
+    public function test_portal_passkey_login_returns_to_the_portal(): void
+    {
+        $request = Request::create('/passkeys/login?portal=1', 'POST');
+        $request->setLaravelSession(app('session.store'));
+
+        $this->assertSame(url('/'), $this->redirectAfterLogin($request));
+
+        $request->session()->put('external_portal', ['mac' => 'aa:bb:cc:dd:ee:ff']);
+        $this->assertSame(route('portal.show'), $this->redirectAfterLogin($request));
+
+        $request->session()->put('external_portal', ['mac' => 'aa:bb:cc:dd:ee:ff', 'site' => 'default']);
+        $this->assertSame(route('portal.external.show', ['site' => 'default']), $this->redirectAfterLogin($request));
+    }
+
+    public function test_visits_to_the_portal_do_not_use_up_the_passkey_attempts(): void
+    {
+        for ($visit = 0; $visit < 6; $visit++) {
+            $this->get('/portal')->assertOk();
+        }
+
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->getJson('/passkeys/login/options')->assertOk();
+        }
+
+        $this->getJson('/passkeys/login/options')->assertTooManyRequests();
+    }
+
+    private function redirectAfterLogin(Request $request): ?string
+    {
+        return app(PasskeyLoginResponse::class)->toResponse($request)->headers->get('Location');
     }
 }

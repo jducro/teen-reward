@@ -7,7 +7,8 @@
     @unifiPortal path /guest/s/*
 
     handle @unifiPortal {
-        reverse_proxy app:8080
+        # UniFi only redirects to an HTTP address: move to HTTPS before anyone types a password.
+        redir https://teen.ducro.fr:8143{uri} 302
     }
 
     handle {

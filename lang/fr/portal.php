@@ -7,6 +7,8 @@ return [
     'email' => 'Adresse e-mail',
     'password' => 'Mot de passe',
     'sign_in' => 'Se connecter',
+    'passkey_action' => 'Continuer avec Face ID ou une clé d’accès',
+    'passkey_error' => 'La connexion par clé d’accès a échoué. Vous pouvez toujours utiliser votre mot de passe.',
     'current_account' => 'Compte connecté : :email',
     'confirm_device_intro' => 'Confirmez-vous que cet appareil (:mac) est le vôtre ? Il sera ajouté à votre compte ado après confirmation.',
     'confirm_device_action' => 'Confirmer cet appareil',

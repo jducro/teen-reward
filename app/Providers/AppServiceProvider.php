@@ -28,7 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Passkeys::authorizeLoginUsing(static function (Request $request, PasskeyUser $user, Passkey $passkey): bool {
             $portalContext = $request->session()->get('external_portal');
-            if (! is_array($portalContext)) {
+            // The app shares this session: only the portal's own sign-in is limited to teens.
+            if (! $request->boolean('portal') || ! is_array($portalContext)) {
                 return true;
             }
 

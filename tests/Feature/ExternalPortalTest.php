@@ -58,7 +58,9 @@ class ExternalPortalTest extends TestCase
         $this->get($externalPortalUrl)->assertRedirect(route('portal.external.show', ['site' => 'default']));
         $this->get(route('portal.external.show', ['site' => 'default']))
             ->assertOk()
-            ->assertSee(route('portal.external.login', ['site' => 'default']), false);
+            ->assertSee(route('portal.external.login', ['site' => 'default']), false)
+            ->assertSee('data-portal-passkey="/passkeys/login?portal=1" hidden', false)
+            ->assertSee(__('portal.passkey_action'));
 
         $this->get('/guest/s/other-site/?id='.self::MAC.'&ssid=Family%20Guest')
             ->assertOk()

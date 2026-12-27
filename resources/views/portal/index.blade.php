@@ -67,6 +67,11 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             <button type="submit">{{ __('portal.sign_in') }}</button>
         </form>
+        <div data-portal-passkey="{{ route('passkey.login', ['portal' => 1], false) }}" hidden>
+            <button type="button" class="secondary-button">{{ __('portal.passkey_action') }}</button>
+            <p class="notice error" role="alert" hidden>{{ __('portal.passkey_error') }}</p>
+        </div>
+        @vite('resources/js/portal.ts')
     @elseif ($state === 'teen_only')
         <p>{{ __('portal.teen_only') }}</p>
         <form method="POST" action="{{ isset($context['site']) && $context['site'] !== null ? route('portal.external.logout', ['site' => $context['site']]) : route('portal.logout') }}">

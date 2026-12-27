@@ -7,6 +7,8 @@ return [
     'email' => 'Email',
     'password' => 'Password',
     'sign_in' => 'Sign in',
+    'passkey_action' => 'Continue with Face ID or passkey',
+    'passkey_error' => 'Passkey sign in failed. You can still use your password.',
     'current_account' => 'Signed in as: :email',
     'confirm_device_intro' => 'Is this your device (:mac)? It will be added to your teen account after you confirm.',
     'confirm_device_action' => 'Confirm this device',

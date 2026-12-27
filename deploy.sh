@@ -59,6 +59,9 @@ echo "Starting the database and Redis..."
 echo "Running database migrations..."
 "${COMPOSE[@]}" run --rm app php artisan migrate --force
 
+CADDYFILE_HASH=$(git hash-object Caddyfile)
+export CADDYFILE_HASH
+
 echo "Starting the updated production services..."
 "${COMPOSE[@]}" up -d --remove-orphans
 
