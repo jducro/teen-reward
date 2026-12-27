@@ -97,13 +97,13 @@ The external portal gives a teen a timed access grant for the device that opened
 
 #### 1. Make the app reachable before guest authorization
 
-Deploy Teen Reward at a stable, publicly reachable HTTPS URL with a valid TLS certificate. The captive client must be able to load and submit the portal before it has Internet access. Add the app's hostname (and any required DNS/TLS dependencies) to the guest network's pre-authorization allowlist/walled garden. The portal is a standalone page with inline CSS. It does not load the React bundle, only a small script for passkey sign-in.
+Deploy Teen Reward at a stable, publicly reachable HTTPS URL with a valid TLS certificate. The captive client must be able to load and submit the portal before it has Internet access. Add the app's hostname (and any required DNS/TLS dependencies) to the guest network's pre-authorization allowlist/walled garden. The portal is a standalone page with inline CSS and does not load the React/Vite bundle.
 
 For real phones, `http://localhost`, `artisan serve` on a developer laptop, or a private Docker hostname will not work as the portal URL. Use a deployed host or a temporary HTTPS tunnel reachable by both the guest device and the UniFi controller. Set `APP_URL` to that same HTTPS origin.
 
 #### 2. Configure the UniFi guest network
 
-In UniFi Network, enable the Hotspot/Captive Portal feature on the guest Wi-Fi SSID. The External Portal Server setting expects an IPv4 address. Point it at the public IPv4 address that serves this app on HTTP port 80. On port 80, Caddy only redirects UniFi's `/guest/s/{site}/` path to `APP_URL`, which must include the port and have no trailing slash: passwords are never sent in clear text, and passkeys need HTTPS. Guest devices must therefore reach that HTTPS host and port before they are authorized.
+In UniFi Network, enable the Hotspot/Captive Portal feature on the guest Wi-Fi SSID. The External Portal Server setting expects an IPv4 address. Point it at the public IPv4 address that serves this app on HTTP port 80. On port 80, Caddy only redirects UniFi's `/guest/s/{site}/` path to `APP_URL`, which must include the port and have no trailing slash: passwords are never sent in clear text. Guest devices must therefore reach that HTTPS host and port before they are authorized.
 
 ```text
 http://203.0.113.10/guest/s/default/
