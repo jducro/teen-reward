@@ -25,6 +25,8 @@
         .error { background: #ffebeb; color: #a83333; }
         label { display: block; margin: 14px 0 6px; color: #555; font-size: 12px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
         input { width: 100%; padding: 12px 14px; border: 2px solid #ffe8b3; border-radius: 12px; background: #fffdfa; color: #333; font: inherit; }
+        .remember { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: 0; text-transform: none; cursor: pointer; }
+        .remember input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #ff6b6b; }
         input:focus { outline: 3px solid rgba(255,217,61,.45); border-color: #ffb347; }
         button { width: 100%; margin-top: 14px; padding: 13px 16px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #ff6b6b, #ff9f43); color: white; font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(255,107,107,.2); }
         button:hover { filter: brightness(1.04); }
@@ -65,6 +67,7 @@
             <input id="email" name="email" type="email" autocomplete="username" required>
             <label for="password">{{ __('portal.password') }}</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <label class="remember"><input id="remember" name="remember" type="checkbox" value="1" checked> {{ __('portal.remember') }}</label>
             <button type="submit">{{ __('portal.sign_in') }}</button>
         </form>
         <div data-portal-passkey="{{ route('passkey.login', ['portal' => 1], false) }}" hidden>

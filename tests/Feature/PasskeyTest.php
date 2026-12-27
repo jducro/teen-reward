@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
 use Tests\TestCase;
@@ -73,6 +75,11 @@ class PasskeyTest extends TestCase
 
         $this->assertTrue(Passkeys::allowsLogin($request, $teenPasskey));
         $this->assertSame('aa:bb:cc:dd:ee:ff', $request->session()->get('external_portal_login_mac'));
+
+        // The passkey sign-in follows on the same guard.
+        Auth::guard('web')->login($teen, true);
+        $cookie = Cookie::queued(Auth::guard('web')->getRecallerName());
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime(), 5);
     }
 
     public function test_parent_can_sign_in_to_the_app_with_a_passkey_after_opening_the_portal(): void

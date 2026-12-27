@@ -16,7 +16,10 @@ export function setUpPortalPasskey(): void {
         error.hidden = true;
 
         try {
-            const { redirect } = await Passkeys.verify({ routes: { submit: section.dataset.portalPasskey } });
+            const { redirect } = await Passkeys.verify({
+                routes: { submit: section.dataset.portalPasskey },
+                remember: document.querySelector<HTMLInputElement>('#remember')?.checked,
+            });
             window.location.assign(redirect ?? window.location.href);
         } catch {
             error.hidden = false;

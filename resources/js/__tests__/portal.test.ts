@@ -8,6 +8,7 @@ const assign = vi.fn();
 
 beforeEach(() => {
     document.body.innerHTML = `
+        <input id="remember" type="checkbox" checked>
         <div data-portal-passkey="/passkeys/login?portal=1" hidden>
             <button type="button">Passkey</button>
             <p role="alert" hidden>Failed</p>
@@ -44,7 +45,17 @@ it('signs in for the portal and follows the redirect', async () => {
     elements().button.click();
 
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://portal.test/portal'));
-    expect(Passkeys.verify).toHaveBeenCalledWith({ routes: { submit: '/passkeys/login?portal=1' } });
+    expect(Passkeys.verify).toHaveBeenCalledWith({ routes: { submit: '/passkeys/login?portal=1' }, remember: true });
+});
+
+it('does not remember a teen who opted out', async () => {
+    vi.mocked(Passkeys.isSupported).mockReturnValue(true);
+    vi.mocked(Passkeys.verify).mockResolvedValue({});
+    document.querySelector<HTMLInputElement>('#remember')!.checked = false;
+    setUpPortalPasskey();
+    elements().button.click();
+
+    await vi.waitFor(() => expect(Passkeys.verify).toHaveBeenCalledWith(expect.objectContaining({ remember: false })));
 });
 
 it('says when the passkey failed and lets the teen try again', async () => {

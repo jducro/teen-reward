@@ -13,6 +13,7 @@ use App\Services\WifiAccessService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FakePortalUniFiService;
@@ -112,6 +113,39 @@ class ExternalPortalTest extends TestCase
             'mac_address' => self::MAC,
             'action' => 'portal_registered',
         ]);
+    }
+
+    public function test_portal_keeps_a_teen_signed_in_for_thirty_days(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'password' => 'teen-password']);
+        Reward::factory()->create(['type' => 'wifi', 'name' => 'One hour']);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+
+        $this->get('/portal')->assertSee(__('portal.remember'));
+        $cookie = $this->post('/portal/login', ['email' => $teen->email, 'password' => 'teen-password', 'remember' => '1'])
+            ->getCookie(Auth::guard('web')->getRecallerName());
+
+        $this->assertNotNull($cookie);
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime(), 5);
+
+        // Back later on the Wi-Fi, with a new session.
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withCookie($cookie->getName(), (string) $cookie->getValue());
+        $this->enterPortal();
+        $this->get('/portal')->assertOk()->assertSee('One hour')->assertDontSee(__('portal.password'));
+        $this->assertAuthenticatedAs($teen);
+    }
+
+    public function test_portal_does_not_remember_a_teen_who_opted_out(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'password' => 'teen-password']);
+
+        $this->post('/portal/login', ['email' => $teen->email, 'password' => 'teen-password'])
+            ->assertRedirect(route('portal.show'))
+            ->assertCookieMissing(Auth::guard('web')->getRecallerName());
     }
 
     public function test_teen_who_just_signed_in_from_the_portal_is_registered_without_a_second_confirmation(): void
