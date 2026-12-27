@@ -96,10 +96,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | Middleware used to throttle passkey endpoints. Set to null to disable.
+    | The prefix keeps a counter of their own: without it, every visit to the
+    | Wi-Fi portal from the same address would count as a passkey request.
     |
     */
 
-    'throttle' => 'throttle:6,1',
+    'throttle' => 'throttle:6,1,passkeys',
 
     /*
     |--------------------------------------------------------------------------

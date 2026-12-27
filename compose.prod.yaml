@@ -66,6 +66,9 @@ services:
       context: .
       dockerfile: Dockerfile.caddy
     restart: unless-stopped
+    labels:
+      # Set by deploy.sh, so that a new Caddyfile recreates the container.
+      teen-reward.caddyfile: ${CADDYFILE_HASH:-}
     ports:
       - "80:80"
       - "8188:8188"

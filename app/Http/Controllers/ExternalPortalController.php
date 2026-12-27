@@ -21,6 +21,9 @@ use Illuminate\View\View;
 
 class ExternalPortalController extends Controller
 {
+    /** How long “stay signed in” lasts on the portal: 30 days. */
+    public const REMEMBER_MINUTES = 30 * 24 * 60;
+
     public function __construct(
         private readonly UniFiService $unifiService,
         private readonly WifiAccessService $wifiAccessService,
@@ -123,6 +126,7 @@ class ExternalPortalController extends Controller
 
     public function login(LoginRequest $request, ?string $site = null): RedirectResponse
     {
+        Auth::guard('web')->setRememberDuration(self::REMEMBER_MINUTES);
         $request->authenticate();
         $request->session()->regenerate();
 

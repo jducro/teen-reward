@@ -11,7 +11,7 @@ class PasskeyLoginResponse implements PasskeyLoginResponseContract
     public function toResponse($request): Response
     {
         $portalContext = $request->session()->get('external_portal');
-        $redirectUrl = is_array($portalContext)
+        $redirectUrl = $request->boolean('portal') && is_array($portalContext)
             ? (is_string($portalContext['site'] ?? null)
                 ? route('portal.external.show', ['site' => $portalContext['site']])
                 : route('portal.show'))
