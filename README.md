@@ -103,7 +103,7 @@ For real phones, `http://localhost`, `artisan serve` on a developer laptop, or a
 
 #### 2. Configure the UniFi guest network
 
-In UniFi Network, enable the Hotspot/Captive Portal feature on the guest Wi-Fi SSID. The External Portal Server setting expects an IPv4 address. Point it at the public IPv4 address that serves this app on HTTP port 80. On port 80, Caddy only redirects UniFi's `/guest/s/{site}/` path to the HTTPS address of the app, set in the `Caddyfile`: passwords are never sent in clear text, and passkeys need HTTPS. Guest devices must therefore reach that HTTPS host and port before they are authorized.
+In UniFi Network, enable the Hotspot/Captive Portal feature on the guest Wi-Fi SSID. The External Portal Server setting expects an IPv4 address. Point it at the public IPv4 address that serves this app on HTTP port 80. On port 80, Caddy only redirects UniFi's `/guest/s/{site}/` path to `APP_URL`, which must include the port and have no trailing slash: passwords are never sent in clear text, and passkeys need HTTPS. Guest devices must therefore reach that HTTPS host and port before they are authorized.
 
 ```text
 http://203.0.113.10/guest/s/default/
