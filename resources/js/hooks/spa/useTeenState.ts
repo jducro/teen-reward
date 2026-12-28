@@ -105,11 +105,27 @@ export function useTeenState({
         });
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
+    const retryBanWifi = useCallback(async (teenId: number, banId: number) => {
+        return runSpaAction({
+            busyKey: `teen:ban:${teenId}`,
+            setBusyKey,
+            setPanelError,
+            setNotice,
+            action: async () => {
+                const response = (await request(`/api/teens/${teenId}/ban/${banId}/wifi`, { method: 'POST' })) as ApiSuccessPayload;
+                setNotice(response.message ?? '');
+                await refresh();
+                return true;
+            },
+        });
+    }, [refresh, setBusyKey, setNotice, setPanelError]);
+
     return {
         createTeen,
         updateTeen,
         deleteTeen,
         saveBan,
         cancelBan,
+        retryBanWifi,
     };
 }

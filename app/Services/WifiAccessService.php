@@ -7,6 +7,7 @@ use App\Models\RewardRedemption;
 use App\Models\UniFiSyncLog;
 use App\Models\User;
 use App\Models\UserDevice;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -27,8 +28,27 @@ class WifiAccessService
     }
 
     /**
+     * When Wi-Fi access must end: the purchased end, or the start of the next ban if it comes first.
+     *
+     * Null while a ban is in effect.
+     */
+    public function accessEndFor(User $user, RewardRedemption $redemption): ?Carbon
+    {
+        if ($user->isTemporarilyBanned()) {
+            return null;
+        }
+
+        $nextBan = $user->nextBan();
+
+        return $nextBan !== null && $nextBan->starts_at->lt($redemption->access_expires_at)
+            ? $nextBan->starts_at
+            : $redemption->access_expires_at;
+    }
+
+    /**
      * Authorize one approved device for the remaining duration of a teen's Wi-Fi redemption.
      *
+     * UniFi ends the access by itself, so the duration stops at the start of the next ban.
      * The authorization row is a persistent snapshot so it remains auditable after a device is removed.
      */
     public function authorizeDeviceForRedemption(UserDevice $device, RewardRedemption $redemption, string $source): bool
@@ -38,16 +58,12 @@ class WifiAccessService
             $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
             $lockedRedemption = RewardRedemption::query()->lockForUpdate()->findOrFail($redemption->id);
 
-            if ($user->isTemporarilyBanned()) {
-                return false;
-            }
-
             if ($lockedDevice->user_id !== $user->id || ! $lockedDevice->isActive() || $lockedRedemption->user_id !== $user->id) {
                 return false;
             }
 
-            $expiresAt = $lockedRedemption->access_expires_at;
-            if ($expiresAt->isPast()) {
+            $expiresAt = $this->accessEndFor($user, $lockedRedemption);
+            if ($expiresAt === null || $expiresAt->isPast()) {
                 return false;
             }
 
@@ -61,6 +77,7 @@ class WifiAccessService
                 return true;
             }
 
+            $previousExpiresAt = $grant?->access_expires_at;
             $grant ??= new DeviceAccessGrant;
             $grant->fill([
                 'user_id' => $user->id,
@@ -77,7 +94,9 @@ class WifiAccessService
             ]);
             $grant->save();
 
-            $minutes = max(1, (int) ceil(now()->diffInSeconds($expiresAt, false) / 60));
+            $remainingMinutes = now()->diffInSeconds($expiresAt, false) / 60;
+            $endsWithBan = $expiresAt->lt($lockedRedemption->access_expires_at);
+            $minutes = max(1, (int) ($endsWithBan ? floor($remainingMinutes) : ceil($remainingMinutes)));
             try {
                 $this->unifiService->authorizeDeviceForDuration(
                     $lockedDevice->mac_address,
@@ -106,6 +125,7 @@ class WifiAccessService
                 $errorMessage = Str::limit($exception->getMessage(), 2000);
                 $grant->update([
                     'status' => 'failed',
+                    'access_expires_at' => $previousExpiresAt?->gt($expiresAt) ? $previousExpiresAt : $expiresAt,
                     'error_message' => $errorMessage,
                 ]);
 

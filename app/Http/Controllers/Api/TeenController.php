@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TeenBan;
 use App\Models\User;
+use App\Services\TeenBanWifiService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class TeenController extends Controller
 {
+    public function __construct(private readonly TeenBanWifiService $banWifiService) {}
+
     public function saveBan(Request $request, User $teen): JsonResponse
     {
         abort_unless($request->user()?->role === 'parent', 403);
@@ -51,7 +54,8 @@ class TeenController extends Controller
 
         $ban ??= new TeenBan(['user_id' => $teen->id, 'created_by' => $request->user()->id]);
         $ban->fill(['starts_at' => $startsAt, 'ends_at' => $endsAt]);
-        DB::transaction(function () use ($ban): void {
+        DB::transaction(function () use ($ban, $teen): void {
+            $this->lockTeen($teen);
             if ($ban->exists && $ban->isDirty(['starts_at', 'ends_at'])) {
                 $ban->wifiRevocations()->delete();
                 $ban->fill([
@@ -63,7 +67,13 @@ class TeenController extends Controller
             $ban->save();
         });
 
-        return response()->json(['message' => __('messages.teen_ban.saved')]);
+        $isWifiUpToDate = $this->banWifiService->syncAccess($ban);
+
+        return response()->json([
+            'message' => $isWifiUpToDate
+                ? __('messages.teen_ban.saved')
+                : __('messages.teen_ban.saved_wifi_failed'),
+        ]);
     }
 
     public function cancelBan(Request $request, User $teen, TeenBan $ban): JsonResponse
@@ -72,9 +82,34 @@ class TeenController extends Controller
         abort_unless($teen->role === 'teen' && $ban->user_id === $teen->id, 404);
         abort_if($ban->cancelled_at !== null || $ban->ends_at->lte(now()), 422, __('messages.teen_ban.cannot_cancel'));
 
-        $ban->update(['cancelled_at' => now()]);
+        DB::transaction(function () use ($ban, $teen): void {
+            $this->lockTeen($teen);
+            $ban->update(['cancelled_at' => now()]);
+        });
+        $this->banWifiService->syncAccess($ban);
 
         return response()->json(['message' => __('messages.teen_ban.cancelled')]);
+    }
+
+    public function retryBanWifi(Request $request, User $teen, TeenBan $ban): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'parent', 403);
+        abort_unless($teen->role === 'teen' && $ban->user_id === $teen->id, 404);
+        abort_if($ban->cancelled_at !== null || $ban->ends_at->lte(now()), 422, __('messages.teen_ban.cannot_cancel'));
+
+        return response()->json([
+            'message' => $this->banWifiService->retry($ban)
+                ? __('messages.teen_ban.wifi_synced')
+                : __('messages.teen_ban.wifi_failed'),
+        ]);
+    }
+
+    /**
+     * Wait for a Wi-Fi authorization in progress, so that it is either already recorded or sees the ban.
+     */
+    private function lockTeen(User $teen): void
+    {
+        User::query()->lockForUpdate()->findOrFail($teen->id);
     }
 
     public function store(Request $request): JsonResponse

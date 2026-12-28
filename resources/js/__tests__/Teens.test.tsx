@@ -22,6 +22,7 @@ function renderTeens(teen: Teen = alice, props: Partial<Parameters<typeof Teens>
     const handlers = {
         onSaveBan: vi.fn().mockResolvedValue(true),
         onCancelBan: vi.fn().mockResolvedValue(true),
+        onRetryBanWifi: vi.fn().mockResolvedValue(true),
     };
     render(
         <IntlProvider locale="en">
@@ -140,6 +141,21 @@ it('keeps the dialog open and shows why saving failed', async () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
+it('lets the parent retry when UniFi could not shorten the Wi-Fi access', () => {
+    const { onRetryBanWifi } = renderTeens({ ...alice, ban: { ...ban, active: false, revokeStatus: 'failed' } });
+    expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be shortened.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry the Wi-Fi change for Alice' }));
+
+    expect(onRetryBanWifi).toHaveBeenCalledWith(1, 7);
+});
+
+it('does not offer a Wi-Fi retry when nothing failed', () => {
+    renderTeens({ ...alice, ban });
+
+    expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull();
+});
+
 it('lifts an ongoing ban from its line in the row', async () => {
     const { onCancelBan } = renderTeens({ ...alice, ban });
 
@@ -154,7 +170,7 @@ it('announces a scheduled ban and a failed Wi-Fi revocation in the row', () => {
     renderTeens({ ...alice, ban: { ...ban, active: false, revokeStatus: 'failed' } });
 
     expect(screen.getByRole('button', { name: /Ban from/ })).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be revoked.');
+    expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be shortened.');
 });
 
 it('sums up the accounts and their points above the table', () => {
@@ -187,4 +203,10 @@ it('keeps the icon of a row action centred in its button', () => {
 
     // A flex wrapper leaves no room for text descenders below the icon.
     expect(wrapper?.classList.contains('flex')).toBe(true);
+});
+
+it('says that Wi-Fi access could not be revoked during the ban', () => {
+    renderTeens({ ...alice, ban: { ...ban, revokeStatus: 'failed' } });
+
+    expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be revoked.');
 });
