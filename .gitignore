@@ -80,3 +80,9 @@ vendor
 testing
 public/build
 public/hot
+
+### Backups (they hold secrets)
+*.age
+*.sql
+*.sql.gz
+backup.conf

@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted backup of Teen Reward to the NAS
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# Replaced by scripts/backup-install.sh
+User=@USER@
+ExecStart=/usr/local/lib/teen-reward-backup/backup.sh
+TimeoutStartSec=30min
+Nice=10
+PrivateTmp=yes
+NoNewPrivileges=yes
