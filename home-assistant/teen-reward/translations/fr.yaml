@@ -1,0 +1,39 @@
+configuration:
+  public_url:
+    name: Adresse de l'app
+    description: Adresse HTTPS complète, par exemple https://teen.example.com
+  certificate:
+    name: Certificat
+    description: "« internal » pour un essai (le navigateur affiche un avertissement), « ovh » pour un vrai certificat obtenu par le DNS d'OVH"
+  scheduled_tasks:
+    name: Tâche des bannissements
+    description: Coupe chaque minute le Wi-Fi des ados bannis. À laisser désactivée pendant un essai.
+  ovh_application_key:
+    name: OVH, clé d'application
+  ovh_application_secret:
+    name: OVH, secret d'application
+  ovh_consumer_key:
+    name: OVH, clé de consommateur
+  unifi_host:
+    name: UniFi, adresse du contrôleur
+    description: Laisser vide pour qu'aucun accès Wi-Fi ne soit modifié.
+  unifi_username:
+    name: UniFi, compte local
+  unifi_password:
+    name: UniFi, mot de passe
+  unifi_site:
+    name: UniFi, site
+    description: "« default » si vide"
+  unifi_allow_self_signed:
+    name: UniFi, accepter un certificat auto-signé
+  unifi_portal_ssid:
+    name: UniFi, nom du Wi-Fi du portail
+  unifi_api_key:
+    name: UniFi, clé d'API
+  unifi_api_base_url:
+    name: UniFi, adresse de l'API
+  unifi_api_site_id:
+    name: UniFi, identifiant du site pour l'API
+network:
+  80/tcp: Portail UniFi (HTTP, redirige vers HTTPS)
+  443/tcp: Teen Reward (HTTPS)

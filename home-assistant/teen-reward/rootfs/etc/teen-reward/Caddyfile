@@ -1,0 +1,72 @@
+{
+	admin off
+	persist_config off
+	skip_install_trust
+	log {
+		level WARN
+	}
+	# HTTP/3 would need a UDP port that the app does not publish.
+	servers {
+		protocols h1 h2
+	}
+	auto_https disable_redirects
+	# Lets a browser open the app by IP address during a trial.
+	default_sni {$SITE_HOST}
+	storage file_system /data/caddy
+}
+
+(app) {
+	root * /var/www/html/public
+	encode zstd gzip
+	php_fastcgi unix//run/teen-reward/php.sock
+	file_server
+}
+
+# Second line of defence, in case a router rule ever sends Internet traffic here.
+(local-only) {
+	@outside not remote_ip private_ranges
+	respond @outside "Forbidden" 403
+}
+
+(tls-internal) {
+	tls internal
+}
+
+(tls-ovh) {
+	tls {
+		dns ovh {
+			endpoint ovh-eu
+			application_key {env.OVH_APPLICATION_KEY}
+			application_secret {env.OVH_APPLICATION_SECRET}
+			consumer_key {env.OVH_CONSUMER_KEY}
+		}
+	}
+}
+
+:80 {
+	# "route" keeps this order: the network check comes first.
+	route {
+		import local-only
+
+		# UniFi only redirects to an HTTP address: move to HTTPS before anyone types a password.
+		@unifiPortal path /guest/s/*
+		redir @unifiPortal {$APP_URL}{uri} 302
+
+		@site host {$SITE_HOST}
+		redir @site {$APP_URL}{uri} 302
+
+		respond "Not Found" 404
+	}
+}
+
+https://{$SITE_HOST} {
+	import tls-{$CERTIFICATE}
+	import local-only
+	import app
+}
+
+# Used by the container health check only.
+http://127.0.0.1:8080 {
+	bind 127.0.0.1
+	import app
+}
