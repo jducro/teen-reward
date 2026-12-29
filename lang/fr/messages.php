@@ -56,6 +56,7 @@ return [
     ],
     'device' => [
         'approved' => 'Appareil approuvé.',
+        'unregister_wifi_failed' => 'UniFi n’a pas pu couper l’accès Wi-Fi de cet appareil. Il reste enregistré : réessayez plus tard.',
         'approved_wifi_access_failed' => 'Appareil approuvé, mais UniFi n’a pas pu rétablir son accès Wi-Fi actif.',
     ],
     'teen_ban' => [

@@ -7,12 +7,19 @@ use App\Models\RewardRedemption;
 use App\Models\UniFiSyncLog;
 use App\Models\User;
 use App\Models\UserDevice;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class WifiAccessService
 {
+    /**
+     * How long UniFi may honor an access after its recorded end: it counts whole minutes, rounded up,
+     * from the moment it receives the request.
+     */
+    private const UNIFI_OVERRUN_MINUTES = 2;
+
     public function __construct(private readonly UniFiService $unifiService) {}
 
     public function activeRedemptionFor(User $user): ?RewardRedemption
@@ -141,5 +148,33 @@ class WifiAccessService
                 return false;
             }
         });
+    }
+
+    /**
+     * End the access of a device now, even if it is offline.
+     *
+     * @throws \Exception
+     */
+    public function revokeDevice(string $macAddress): void
+    {
+        if (! $this->unifiService->unauthorizeGuest($macAddress)) {
+            throw new \RuntimeException('UniFi did not confirm guest access revocation.');
+        }
+
+        $this->openGrantsFor($macAddress)->update(['status' => 'revoked', 'revoked_at' => now()]);
+    }
+
+    /**
+     * Grants that UniFi may still honor, even shortly after their recorded end. A failed change leaves the previous authorization in place.
+     *
+     * @return Builder<DeviceAccessGrant>
+     */
+    public function openGrantsFor(string $macAddress): Builder
+    {
+        return DeviceAccessGrant::query()
+            ->where('mac_address', $macAddress)
+            ->whereNotNull('authorized_at')
+            ->where('status', '!=', 'revoked')
+            ->where('access_expires_at', '>', now()->subMinutes(self::UNIFI_OVERRUN_MINUTES));
     }
 }

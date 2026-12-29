@@ -106,7 +106,9 @@ class DeviceController extends Controller
     }
 
     /**
-     * Unregister (delete) a device.
+     * Unregister (delete) a device, once UniFi has ended its Wi-Fi access.
+     *
+     * Bans only reach registered devices: one that kept its access would stay online during a ban.
      */
     public function destroy(UserDevice $device): JsonResponse
     {
@@ -114,16 +116,36 @@ class DeviceController extends Controller
         abort_unless($user?->role === 'teen' && $device->user_id === $user->id, 403);
 
         try {
-            DeviceEvent::create([
-                'device_id' => $device->id,
-                'user_id' => $device->user_id,
-                'actor_id' => $user->id,
-                'mac_address' => $device->mac_address,
-                'device_name' => $device->name,
-                'action' => 'unregistered',
-            ]);
+            $isUnregistered = DB::transaction(function () use ($device, $user): bool {
+                User::query()->lockForUpdate()->findOrFail($user->id);
+                $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
 
-            $device->delete();
+                if ($this->wifiAccessService->openGrantsFor($lockedDevice->mac_address)->exists()) {
+                    try {
+                        $this->wifiAccessService->revokeDevice($lockedDevice->mac_address);
+                    } catch (\Throwable $exception) {
+                        report($exception);
+
+                        return false;
+                    }
+                }
+
+                DeviceEvent::create([
+                    'device_id' => $lockedDevice->id,
+                    'user_id' => $lockedDevice->user_id,
+                    'actor_id' => $user->id,
+                    'mac_address' => $lockedDevice->mac_address,
+                    'device_name' => $lockedDevice->name,
+                    'action' => 'unregistered',
+                ]);
+                $lockedDevice->delete();
+
+                return true;
+            });
+
+            if (! $isUnregistered) {
+                return response()->json(['message' => __('messages.device.unregister_wifi_failed')], 422);
+            }
 
             return response()->json([
                 'message' => 'Device unregistered successfully',

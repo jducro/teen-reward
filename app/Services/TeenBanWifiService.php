@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\DeviceAccessGrant;
 use App\Models\RewardRedemption;
 use App\Models\TeenBan;
 use App\Models\TeenBanWifiRevocation;
@@ -42,7 +41,7 @@ class TeenBanWifiService
         $devicesToShorten = new Collection;
         $devicesToExtend = new Collection;
         foreach ($this->devicesWithGrantedAccess($teen) as $device) {
-            $grantedUntil = $this->openGrantsFor($device->mac_address)->max('access_expires_at');
+            $grantedUntil = $this->wifiAccessService->openGrantsFor($device->mac_address)->max('access_expires_at');
             $grantedUntil = $grantedUntil === null ? null : Carbon::parse($grantedUntil);
 
             if ($grantedUntil !== null && ($accessEndsAt === null || $grantedUntil->gt($accessEndsAt))) {
@@ -115,7 +114,7 @@ class TeenBanWifiService
         $devices = UserDevice::query()->where('user_id', $ban->user_id)->where('status', 'active')->get();
         foreach ($devices as $device) {
             $this->attemptRevocation($ban, $device->mac_address, function () use ($device): void {
-                $this->revokeDevice($device->mac_address);
+                $this->wifiAccessService->revokeDevice($device->mac_address);
             });
         }
 
@@ -174,7 +173,7 @@ class TeenBanWifiService
     private function shortenAccess(UserDevice $device, RewardRedemption $redemption, ?Carbon $accessEndsAt): ?string
     {
         if ($accessEndsAt !== null && $this->wifiAccessService->authorizeDeviceForRedemption($device, $redemption, 'ban_change')) {
-            $this->openGrantsFor($device->mac_address)
+            $this->wifiAccessService->openGrantsFor($device->mac_address)
                 ->where('access_expires_at', '>', $accessEndsAt)
                 ->update(['access_expires_at' => $accessEndsAt]);
 
@@ -182,24 +181,12 @@ class TeenBanWifiService
         }
 
         try {
-            $this->revokeDevice($device->mac_address);
+            $this->wifiAccessService->revokeDevice($device->mac_address);
 
             return null;
         } catch (\Throwable $exception) {
             return Str::limit($exception->getMessage(), 500);
         }
-    }
-
-    /**
-     * @throws \Exception
-     */
-    private function revokeDevice(string $macAddress): void
-    {
-        if (! $this->unifiService->unauthorizeGuest($macAddress)) {
-            throw new \RuntimeException('UniFi did not confirm guest access revocation.');
-        }
-
-        $this->openGrantsFor($macAddress)->update(['status' => 'revoked', 'revoked_at' => now()]);
     }
 
     /**
@@ -231,20 +218,6 @@ class TeenBanWifiService
                 ->whereHas('redemption', fn (Builder $query) => $query->where('access_expires_at', '>', now())))
             ->orderBy('id')
             ->get();
-    }
-
-    /**
-     * Grants that UniFi may still honor. A failed change leaves the previous authorization in place.
-     *
-     * @return Builder<DeviceAccessGrant>
-     */
-    private function openGrantsFor(string $macAddress): Builder
-    {
-        return DeviceAccessGrant::query()
-            ->where('mac_address', $macAddress)
-            ->whereNotNull('authorized_at')
-            ->where('status', '!=', 'revoked')
-            ->where('access_expires_at', '>', now());
     }
 
     /**
