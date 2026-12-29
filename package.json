@@ -10,7 +10,7 @@
         "test:unit:watch": "vitest"
     },
     "dependencies": {
-        "@laravel/passkeys": "^0.4.1",
+        "@laravel/passkeys": "^0.4.2",
         "date-fns": "^4.4.0",
         "framer-motion": "^15.0.3",
         "react": "^19.3.1",
