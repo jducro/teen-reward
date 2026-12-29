@@ -75,9 +75,24 @@ class DeviceUnregisterWifiTest extends TestCase
         $this->assertModelMissing($this->device);
     }
 
+    public function test_an_access_that_unifi_rounded_up_is_ended_after_its_recorded_end(): void
+    {
+        $redemption = $this->createRedemption();
+        $redemption->update(['access_expires_at' => now()->addSeconds(61)]);
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 2, null)->andReturn(true);
+        app(WifiAccessService::class)->authorizeDeviceForRedemption($this->device, $redemption, 'portal_redemption');
+        $this->unifi->shouldReceive('unauthorizeGuest')->once()->with(self::MAC)->andReturn(true);
+
+        $this->travel(119)->seconds();
+        $this->unregister()->assertOk();
+
+        $this->assertModelMissing($this->device);
+        $this->assertSame('revoked', DeviceAccessGrant::query()->sole()->status);
+    }
+
     public function test_unifi_is_not_needed_when_the_device_has_no_access_left(): void
     {
-        $this->createGrant($this->createRedemption(), $this->device)->update(['access_expires_at' => now()->subMinute()]);
+        $this->createGrant($this->createRedemption(), $this->device)->update(['access_expires_at' => now()->subMinutes(2)]);
         $this->createGrant($this->createRedemption(), $this->device)->update(['status' => 'revoked', 'revoked_at' => now()]);
         $this->createGrant($this->createRedemption(), $this->device)->update(['status' => 'failed', 'authorized_at' => null]);
         $this->unifi->shouldNotReceive('unauthorizeGuest');

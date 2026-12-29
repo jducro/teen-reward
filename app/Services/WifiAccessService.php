@@ -14,6 +14,12 @@ use Illuminate\Support\Str;
 
 class WifiAccessService
 {
+    /**
+     * How long UniFi may honor an access after its recorded end: it counts whole minutes, rounded up,
+     * from the moment it receives the request.
+     */
+    private const UNIFI_OVERRUN_MINUTES = 2;
+
     public function __construct(private readonly UniFiService $unifiService) {}
 
     public function activeRedemptionFor(User $user): ?RewardRedemption
@@ -159,7 +165,7 @@ class WifiAccessService
     }
 
     /**
-     * Grants that UniFi may still honor. A failed change leaves the previous authorization in place.
+     * Grants that UniFi may still honor, even shortly after their recorded end. A failed change leaves the previous authorization in place.
      *
      * @return Builder<DeviceAccessGrant>
      */
@@ -169,6 +175,6 @@ class WifiAccessService
             ->where('mac_address', $macAddress)
             ->whereNotNull('authorized_at')
             ->where('status', '!=', 'revoked')
-            ->where('access_expires_at', '>', now());
+            ->where('access_expires_at', '>', now()->subMinutes(self::UNIFI_OVERRUN_MINUTES));
     }
 }
