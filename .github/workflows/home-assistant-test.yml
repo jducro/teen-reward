@@ -1,0 +1,56 @@
+name: Test the Home Assistant app
+
+# Nothing is published here: see home-assistant.yml for that.
+on:
+  pull_request:
+    branches: [main, master]
+    # Everything the image is built from, plus the backup format that it imports.
+    paths:
+      - .dockerignore
+      - .github/workflows/home-assistant*.yml
+      - app/**
+      - artisan
+      - bootstrap/**
+      - composer.json
+      - composer.lock
+      - config/**
+      - database/**
+      - home-assistant/**
+      - lang/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - postcss.config.js
+      - public/**
+      - resources/**
+      - routes/**
+      - scripts/backup.sh
+      - vite.config.js
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test the image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the shell scripts
+        run: shellcheck -S warning home-assistant/test.sh home-assistant/teen-reward/rootfs/usr/local/bin/teen-reward
+
+      - name: Build
+        run: docker build -f home-assistant/teen-reward/Dockerfile -t teen-reward-home-assistant:test .
+
+      - name: Test
+        run: home-assistant/test.sh teen-reward-home-assistant:test
