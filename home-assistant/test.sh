@@ -129,6 +129,16 @@ inside mariadb-dump --defaults-file=/etc/teen-reward/mariadb.cnf --single-transa
 for table in $(query 'SHOW TABLES'); do printf '%s\t%s\n' "$table" "$(query "SELECT COUNT(*) FROM \`$table\`")"; done \
     > "$backup/row-counts-before.tsv"
 cp "$backup/row-counts-before.tsv" "$backup/row-counts-after.tsv"
+# Files kept by the app, plus some that only make sense on the old server.
+files="$WORK/files"
+mkdir -p "$files/app/private/proofs" "$files/app/public" "$files/framework/sessions" "$files/logs"
+echo 'imported proof' > "$files/app/private/proofs/Été 1.txt"
+echo 'imported avatar' > "$files/app/public/avatar.txt"
+echo old > "$files/framework/sessions/old-session"
+echo old > "$files/logs/laravel.log"
+chmod 600 "$files/app/public/avatar.txt"
+pack_files() { COPYFILE_DISABLE=1 tar -C "$files" -czf "$1/app-storage.tar.gz" .; }
+pack_files "$backup"
 pack() { # folder: writes import.tar the way backup.sh does
     (cd "$1" && rm -f SHA256SUMS && shasum -a 256 -- * > "$WORK/SHA256SUMS" && mv "$WORK/SHA256SUMS" .)
     send "$1"
@@ -144,6 +154,7 @@ refused() { # description, expected message
 }
 
 query "DELETE FROM rewards; UPDATE users SET name = 'Trial'"
+inside setpriv --reuid=www-data --regid=www-data --init-groups sh -c 'echo trial > /data/storage/app/private/trial.txt'
 key=$(inside sha256sum /data/app_key)
 stop "clean stop"
 
@@ -159,11 +170,24 @@ refused "missing rows" "table users has 1 rows instead of 99"
 gzip -dc "$backup/database.sql.gz" | head -c 3000 | gzip > "$WORK/bad/database.sql.gz"
 pack "$WORK/bad"
 refused "truncated export" ""
+cp "$backup/database.sql.gz" "$backup"/row-counts-*.tsv "$WORK/bad/"
+head -c 60 "$backup/app-storage.tar.gz" > "$WORK/bad/app-storage.tar.gz"
+pack "$WORK/bad"
+refused "truncated files" "the application files cannot be read"
+ln -s /data/options.json "$files/app/public/link"
+pack_files "$WORK/bad"
+rm "$files/app/public/link"
+pack "$WORK/bad"
+refused "link among the files" "the application files contain a link"
+rm "$WORK/bad/app-storage.tar.gz"
+pack "$WORK/bad"
+refused "backup without files" "it is not a complete decrypted backup"
 echo hello | on_config 'cat > /config/import.tar'
 refused "not a backup" "it is not a complete decrypted backup"
 on_config 'rm /config/import.tar'
 start "$NAME-b"
 same "current data untouched" Trial "$(query 'SELECT name FROM users')"
+same "current files untouched" trial "$(inside cat /data/storage/app/private/trial.txt)"
 same "app key untouched" "$key" "$(inside sha256sum /data/app_key)"
 stop "clean stop"
 
@@ -171,6 +195,14 @@ pack "$backup"
 start "$NAME-b"
 same "account imported" Parent "$(query 'SELECT name FROM users')"
 same "accents and emoji imported" 'Été à la plage 🏖️' "$(query 'SELECT name FROM rewards')"
+same "private file imported" "imported proof" "$(inside cat '/data/storage/app/private/proofs/Été 1.txt')"
+same "public file imported" "imported avatar" "$(inside cat /data/storage/app/public/avatar.txt)"
+same "file owner and rights" "www-data:www-data 644" "$(inside stat -c '%U:%G %a' /data/storage/app/public/avatar.txt)"
+same "folder owner and rights" "www-data:www-data 755" "$(inside stat -c '%U:%G %a' /data/storage/app/private/proofs)"
+same "everything belongs to the app" "" "$(inside find /data/storage ! -user www-data)"
+same "old sessions and logs ignored" "" "$(inside find /data/storage -name old-session -o -name laravel.log)"
+same "previous files replaced" "" "$(inside find /data/storage -name trial.txt)"
+same "previous files saved" "600 trial" "$(inside sh -c 'stat -c %a /config/before-import-*-files.tar.gz; tar -xzOf /config/before-import-*-files.tar.gz ./app/private/trial.txt' | xargs)"
 same "app key imported" "$OLD_KEY" "$(inside cat /data/app_key)"
 same "old password works" 200 "$(post /api/login "$LOGIN")"
 same "old UniFi settings ignored" "" "$(inside php -r '$c = require "/var/www/html/bootstrap/cache/config.php"; echo $c["services"]["unifi"]["host"];')"
@@ -180,6 +212,7 @@ same "no leftover database" 0 "$(inside mariadb --defaults-file=/etc/teen-reward
 stop "clean stop"
 start "$NAME-b"
 same "data kept after a restart" Parent "$(query 'SELECT name FROM users')"
+same "files kept after a restart" "imported avatar" "$(inside cat /data/storage/app/public/avatar.txt)"
 
 echo "# Wrong settings"
 docker rm -f "$NAME" >/dev/null

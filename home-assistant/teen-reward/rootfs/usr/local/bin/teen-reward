@@ -97,17 +97,24 @@ refuse_import() { fail "Import refused, nothing was changed: $*. Replace or remo
 import_backup() {
     [[ -f $IMPORT ]] || return 0
     log "Checking import.tar..."
-    local work=/data/import.work key table rows found saved
+    local work=/data/import.work key table rows found stamp
     rm -rf /data/import.work
     install -d -m 0700 "$work"
     # Only these files are read. The rest of the backup configures the old server.
-    tar -C "$work" --no-same-owner -xf "$IMPORT" ./database.sql.gz ./production.env \
+    tar -C "$work" --no-same-owner -xf "$IMPORT" ./database.sql.gz ./app-storage.tar.gz ./production.env \
         ./row-counts-before.tsv ./row-counts-after.tsv ./SHA256SUMS 2>/dev/null \
         || refuse_import "it is not a complete decrypted backup"
     (cd "$work" && sha256sum --check --strict --quiet --ignore-missing SHA256SUMS >/dev/null 2>&1) \
         || refuse_import "a checksum does not match"
     key=$(sed -n 's/^APP_KEY=//p' "$work/production.env" | tail -n 1 | tr -d "\"'\r")
     [[ $key =~ ^base64:[A-Za-z0-9+/]{43}=$ ]] || refuse_import "production.env has no valid APP_KEY"
+
+    # Sessions, caches, compiled views and logs belong to the old server.
+    install -d -m 0700 "$work/storage"
+    tar -C "$work/storage" --no-same-owner --exclude=./framework --exclude=./logs -xzf "$work/app-storage.tar.gz" 2>/dev/null \
+        || refuse_import "the application files cannot be read"
+    [[ -z $(find "$work/storage" ! -type f ! -type d -print -quit) ]] \
+        || refuse_import "the application files contain a link or a special file"
 
     # Tried in a separate database first, so that a bad dump leaves the current data alone.
     sql <<'SQL'
@@ -125,11 +132,15 @@ SQL
         [[ $found == "$rows" ]] || refuse_import "table $table has $found rows instead of $rows"
     done < "$work/row-counts-before.tsv"
 
+    stamp=$(date +%Y%m%d-%H%M%S)
     if [[ $(sql teen_reward -e "SHOW TABLES LIKE 'users'") == users ]]; then
-        saved=/config/before-import-$(date +%Y%m%d-%H%M%S).sql.gz
         (umask 077 && mariadb-dump --defaults-file="$CONF/mariadb.cnf" --single-transaction --routines \
-            --triggers --events --hex-blob teen_reward | gzip > "$saved")
-        log "The previous data was saved in $(basename "$saved")."
+            --triggers --events --hex-blob teen_reward | gzip > "/config/before-import-$stamp.sql.gz")
+        log "The previous data was saved in before-import-$stamp.sql.gz."
+    fi
+    if [[ -n $(find /data/storage/app -type f ! -name .gitignore -print -quit) ]]; then
+        (umask 077 && tar -C /data/storage -czf "/config/before-import-$stamp-files.tar.gz" ./app)
+        log "The previous files were saved in before-import-$stamp-files.tar.gz."
     fi
     sql <<'SQL'
 DROP DATABASE teen_reward;
@@ -142,9 +153,14 @@ SQL
 DROP DATABASE teen_reward_import;
 REVOKE ALL PRIVILEGES ON teen_reward_import.* FROM 'www-data'@'localhost';
 SQL
+    rm -rf /data/storage/app
+    cp -R "$work/storage/." /data/storage/
+    chmod -R u=rwX,go=rX /data/storage/app
+    # Creates the folders that the backup did not have, and gives everything to www-data.
+    prepare_folders
     rm -f "$IMPORT"
     rm -rf /data/import.work
-    log "Import done: $(sql teen_reward -e 'SELECT COUNT(*) FROM users') accounts. import.tar was removed, because it holds passwords."
+    log "Import done: $(sql teen_reward -e 'SELECT COUNT(*) FROM users') accounts, $(find /data/storage/app -type f ! -name .gitignore | wc -l) files. import.tar was removed, because it holds passwords."
 }
 
 application_key() {
