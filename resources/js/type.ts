@@ -147,6 +147,7 @@ export type ApiError = {
 export type ApiSuccessPayload = {
     message?: string;
     voucherCode?: string;
+    wifiFailed?: boolean;
 };
 
 export type ChoreDraft = {

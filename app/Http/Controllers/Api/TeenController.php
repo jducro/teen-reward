@@ -73,6 +73,7 @@ class TeenController extends Controller
             'message' => $isWifiUpToDate
                 ? __('messages.teen_ban.saved')
                 : __('messages.teen_ban.saved_wifi_failed'),
+            'wifiFailed' => ! $isWifiUpToDate,
         ]);
     }
 
@@ -97,10 +98,13 @@ class TeenController extends Controller
         abort_unless($teen->role === 'teen' && $ban->user_id === $teen->id, 404);
         abort_if($ban->cancelled_at !== null || $ban->ends_at->lte(now()), 422, __('messages.teen_ban.cannot_cancel'));
 
+        $isWifiUpToDate = $this->banWifiService->retry($ban);
+
         return response()->json([
-            'message' => $this->banWifiService->retry($ban)
+            'message' => $isWifiUpToDate
                 ? __('messages.teen_ban.wifi_synced')
                 : __('messages.teen_ban.wifi_failed'),
+            'wifiFailed' => ! $isWifiUpToDate,
         ]);
     }
 

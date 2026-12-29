@@ -70,7 +70,8 @@ class TeenBanWifiTest extends TestCase
 
         $this->saveBan('2026-12-06T14:00', '2026-12-06T18:00')
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.saved'));
+            ->assertJsonPath('message', __('messages.teen_ban.saved'))
+            ->assertJsonPath('wifiFailed', false);
 
         $this->assertNull(TeenBan::query()->sole()->wifi_revoke_status);
     }
@@ -87,7 +88,8 @@ class TeenBanWifiTest extends TestCase
 
         $this->saveBan('2026-12-06T13:00', '2026-12-06T15:00')
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.saved'));
+            ->assertJsonPath('message', __('messages.teen_ban.saved'))
+            ->assertJsonPath('wifiFailed', false);
 
         $this->assertSame('synced', TeenBan::query()->sole()->wifi_revoke_status);
         $this->assertSame(2, DeviceAccessGrant::query()->where('status', 'synced')->where('access_expires_at', now()->addHour())->count());
@@ -115,7 +117,8 @@ class TeenBanWifiTest extends TestCase
 
         $this->saveBan('2026-12-06T13:00', '2026-12-06T15:00')
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.saved'));
+            ->assertJsonPath('message', __('messages.teen_ban.saved'))
+            ->assertJsonPath('wifiFailed', false);
 
         $this->assertDatabaseHas('device_access_grants', ['mac_address' => self::MAC, 'status' => 'revoked', 'revoked_at' => now()]);
 
@@ -133,7 +136,8 @@ class TeenBanWifiTest extends TestCase
 
         $this->saveBan('2026-12-06T13:00', '2026-12-06T15:00')
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.saved_wifi_failed'));
+            ->assertJsonPath('message', __('messages.teen_ban.saved_wifi_failed'))
+            ->assertJsonPath('wifiFailed', true);
 
         $ban = TeenBan::query()->sole();
         $this->assertSame('failed', $ban->wifi_revoke_status);
@@ -144,7 +148,8 @@ class TeenBanWifiTest extends TestCase
         $this->unifi->shouldReceive('authorizeDeviceForDuration')->twice()->andReturn(true);
         $this->postJson("/api/teens/{$this->teen->id}/ban/{$ban->id}/wifi")
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'));
+            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'))
+            ->assertJsonPath('wifiFailed', false);
 
         $this->assertSame('synced', $ban->fresh()->wifi_revoke_status);
         $this->assertNull($ban->fresh()->wifi_revoke_error);
@@ -158,12 +163,14 @@ class TeenBanWifiTest extends TestCase
         $this->unifi->shouldReceive('unauthorizeGuest')->twice()->andReturn(false, true);
 
         $this->saveBan('2026-12-06T13:00', '2026-12-06T15:00')
-            ->assertJsonPath('message', __('messages.teen_ban.saved_wifi_failed'));
+            ->assertJsonPath('message', __('messages.teen_ban.saved_wifi_failed'))
+            ->assertJsonPath('wifiFailed', true);
         $this->assertEquals(now()->addHours(5), DeviceAccessGrant::query()->sole()->access_expires_at);
 
         $ban = TeenBan::query()->sole();
         $this->postJson("/api/teens/{$this->teen->id}/ban/{$ban->id}/wifi")
-            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'));
+            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'))
+            ->assertJsonPath('wifiFailed', false);
         $this->assertSame('revoked', DeviceAccessGrant::query()->sole()->status);
     }
 
@@ -179,7 +186,8 @@ class TeenBanWifiTest extends TestCase
         $this->actingAs($this->parent)
             ->postJson("/api/teens/{$this->teen->id}/ban/{$ban->id}/wifi")
             ->assertOk()
-            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'));
+            ->assertJsonPath('message', __('messages.teen_ban.wifi_synced'))
+            ->assertJsonPath('wifiFailed', false);
 
         $this->assertSame('synced', $ban->fresh()->wifi_revoke_status);
         $this->assertSame('revoked', DeviceAccessGrant::query()->sole()->status);
@@ -193,7 +201,8 @@ class TeenBanWifiTest extends TestCase
 
         $this->actingAs($this->parent)
             ->postJson("/api/teens/{$this->teen->id}/ban/{$ban->id}/wifi")
-            ->assertJsonPath('message', __('messages.teen_ban.wifi_failed'));
+            ->assertJsonPath('message', __('messages.teen_ban.wifi_failed'))
+            ->assertJsonPath('wifiFailed', true);
 
         $this->assertSame('failed', $ban->fresh()->wifi_revoke_status);
     }

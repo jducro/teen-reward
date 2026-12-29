@@ -145,7 +145,9 @@ it('lets the parent retry when UniFi could not shorten the Wi-Fi access', () => 
     const { onRetryBanWifi } = renderTeens({ ...alice, ban: { ...ban, active: false, revokeStatus: 'failed' } });
     expect(screen.getByRole('status').textContent).toBe('Wi-Fi access could not be shortened.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry the Wi-Fi change for Alice' }));
+    const retryButton = screen.getByRole('button', { name: 'Retry the Wi-Fi change for Alice' });
+    expect(retryButton.className).toContain('min-h-11');
+    fireEvent.click(retryButton);
 
     expect(onRetryBanWifi).toHaveBeenCalledWith(1, 7);
 });

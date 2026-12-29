@@ -113,7 +113,7 @@ export default function Teens({
                         </p>
                         <button
                           type="button"
-                          className="cursor-pointer border-none bg-transparent p-0 font-sans text-xs font-bold text-danger underline disabled:cursor-default disabled:opacity-60"
+                          className="mt-1.5 min-h-11 cursor-pointer whitespace-nowrap rounded-full border-2 border-solid border-danger bg-white px-2 sm:px-4 font-sans text-sm font-bold text-danger disabled:cursor-not-allowed disabled:opacity-70"
                           aria-label={intl.formatMessage({ id: 'teens.ban.retryWifiFor', defaultMessage: 'Retry the Wi-Fi change for {name}' }, { name: teen.name })}
                           disabled={busyKey === `teen:ban:${teen.id}`}
                           onClick={() => void onRetryBanWifi(teen.id, teen.ban!.id)}
