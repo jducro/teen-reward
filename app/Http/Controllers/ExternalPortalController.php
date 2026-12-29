@@ -92,25 +92,19 @@ class ExternalPortalController extends Controller
         $activeRedemption = $this->wifiAccessService->activeRedemptionFor($user);
         $activeDeviceGrant = null;
         if ($activeRedemption !== null) {
+            $isAuthorized = $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse');
             $activeDeviceGrant = $device->accessGrants()
                 ->where('reward_redemption_id', $activeRedemption->id)
                 ->first();
-            if ($activeDeviceGrant?->status !== 'synced') {
-                if (! $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse')) {
-                    return view('portal.index', [
-                        'state' => 'authorization_failed',
-                        'context' => $context,
-                        'device' => $device,
-                        'rewards' => collect(),
-                        'activeRedemption' => $activeRedemption,
-                        'activeDeviceGrant' => $device->accessGrants()
-                            ->where('reward_redemption_id', $activeRedemption->id)
-                            ->first(),
-                    ]);
-                }
-                $activeDeviceGrant = $device->accessGrants()
-                    ->where('reward_redemption_id', $activeRedemption->id)
-                    ->first();
+            if (! $isAuthorized) {
+                return view('portal.index', [
+                    'state' => 'authorization_failed',
+                    'context' => $context,
+                    'device' => $device,
+                    'rewards' => collect(),
+                    'activeRedemption' => $activeRedemption,
+                    'activeDeviceGrant' => $activeDeviceGrant,
+                ]);
             }
         }
 

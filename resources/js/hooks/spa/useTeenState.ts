@@ -75,6 +75,19 @@ export function useTeenState({
         });
     }, [refresh, setBusyKey, setNotice, setPanelError]);
 
+    /** The ban change is saved either way, but a Wi-Fi failure must not look like a success. */
+    const showBanOutcome = useCallback(async (response: ApiSuccessPayload) => {
+        if (!response.wifiFailed) {
+            setNotice(response.message ?? '');
+            await refresh();
+            return;
+        }
+
+        // Refreshing clears the current error, so this one comes after.
+        await refresh();
+        setPanelError(response.message ?? '');
+    }, [refresh, setNotice, setPanelError]);
+
     const saveBan = useCallback(async (teenId: number, startsAt: string, endsAt: string) => {
         return runSpaAction({
             busyKey: `teen:ban:${teenId}`,
@@ -83,12 +96,11 @@ export function useTeenState({
             setNotice,
             action: async () => {
                 const response = (await request(`/api/teens/${teenId}/ban`, { method: 'POST', body: { starts_at: startsAt, ends_at: endsAt } })) as ApiSuccessPayload;
-                setNotice(response.message ?? '');
-                await refresh();
+                await showBanOutcome(response);
                 return true;
             },
         });
-    }, [refresh, setBusyKey, setNotice, setPanelError]);
+    }, [setBusyKey, setNotice, setPanelError, showBanOutcome]);
 
     const cancelBan = useCallback(async (teenId: number, banId: number) => {
         return runSpaAction({
@@ -98,12 +110,25 @@ export function useTeenState({
             setNotice,
             action: async () => {
                 const response = (await request(`/api/teens/${teenId}/ban/${banId}`, { method: 'DELETE' })) as ApiSuccessPayload;
-                setNotice(response.message ?? '');
-                await refresh();
+                await showBanOutcome(response);
                 return true;
             },
         });
-    }, [refresh, setBusyKey, setNotice, setPanelError]);
+    }, [setBusyKey, setNotice, setPanelError, showBanOutcome]);
+
+    const retryBanWifi = useCallback(async (teenId: number, banId: number) => {
+        return runSpaAction({
+            busyKey: `teen:ban:${teenId}`,
+            setBusyKey,
+            setPanelError,
+            setNotice,
+            action: async () => {
+                const response = (await request(`/api/teens/${teenId}/ban/${banId}/wifi`, { method: 'POST' })) as ApiSuccessPayload;
+                await showBanOutcome(response);
+                return true;
+            },
+        });
+    }, [setBusyKey, setNotice, setPanelError, showBanOutcome]);
 
     return {
         createTeen,
@@ -111,5 +136,6 @@ export function useTeenState({
         deleteTeen,
         saveBan,
         cancelBan,
+        retryBanWifi,
     };
 }

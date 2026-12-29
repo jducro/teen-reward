@@ -27,13 +27,19 @@
         <env name="DB_CONNECTION" value="sqlite" force="true"/>
         <env name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="DB_URL" value="" force="true"/>
+        <env name="UNIFI_HOST" value="" force="true"/>
+        <env name="UNIFI_USERNAME" value="" force="true"/>
+        <env name="UNIFI_PASSWORD" value="" force="true"/>
+        <env name="UNIFI_API_KEY" value="" force="true"/>
+        <env name="UNIFI_API_BASE_URL" value="" force="true"/>
+        <env name="UNIFI_API_SITE_ID" value="" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>
         <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
-        <!-- Laravel reads $_SERVER first, and Sail fills it from .env: without these, tests would wipe the dev database. -->
+        <!-- Laravel reads $_SERVER first, and Sail fills it from .env: without these, tests would wipe the dev database and could reach the real UniFi controller. -->
         <server name="APP_ENV" value="testing"/>
         <server name="APP_KEY" value="base64:5Iwm3+BnJtSh7/pshVS6DxO7iN9JYjMiQIkp3XxS3IE="/>
         <server name="APP_MAINTENANCE_DRIVER" value="file"/>
@@ -43,6 +49,12 @@
         <server name="DB_CONNECTION" value="sqlite"/>
         <server name="DB_DATABASE" value=":memory:"/>
         <server name="DB_URL" value=""/>
+        <server name="UNIFI_HOST" value=""/>
+        <server name="UNIFI_USERNAME" value=""/>
+        <server name="UNIFI_PASSWORD" value=""/>
+        <server name="UNIFI_API_KEY" value=""/>
+        <server name="UNIFI_API_BASE_URL" value=""/>
+        <server name="UNIFI_API_SITE_ID" value=""/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>

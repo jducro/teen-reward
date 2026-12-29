@@ -106,9 +106,10 @@
         <p>{{ __('portal.balance') }} <strong>{{ auth()->user()->points_balance }} {{ __('portal.points') }}</strong></p>
 
         @if ($activeRedemption)
+            @php($accessEndsAt = $activeDeviceGrant?->access_expires_at ?? $activeRedemption->access_expires_at)
             <p class="notice">
                 {{ __('portal.access_active_until') }}
-                <time class="local-time" data-local-time datetime="{{ $activeRedemption->access_expires_at->copy()->utc()->toIso8601String() }}">{{ $activeRedemption->access_expires_at->copy()->utc()->format('H:i') }} UTC</time>.
+                <time class="local-time" data-local-time datetime="{{ $accessEndsAt->copy()->utc()->toIso8601String() }}">{{ $accessEndsAt->copy()->utc()->format('H:i') }} UTC</time>.
             </p>
             <h2>{{ __('portal.redeem_title') }}</h2>
         @else

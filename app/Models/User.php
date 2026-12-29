@@ -74,6 +74,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->first();
     }
 
+    /**
+     * The next ban that has not started yet, if any.
+     */
+    public function nextBan(): ?TeenBan
+    {
+        return $this->bans()
+            ->whereNull('cancelled_at')
+            ->where('starts_at', '>', now())
+            ->orderBy('starts_at')
+            ->first();
+    }
+
     public function temporaryBanEndLabel(?TeenBan $ban = null): ?string
     {
         $ban ??= $this->activeBan();

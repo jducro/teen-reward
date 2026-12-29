@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property Reward|null $reward
  * @property User|null $user
+ * @property Carbon $access_expires_at
  */
 class RewardRedemption extends Model
 {
@@ -42,6 +44,7 @@ class RewardRedemption extends Model
         return $this->belongsTo(UserDevice::class, 'user_device_id');
     }
 
+    /** @return HasMany<DeviceAccessGrant, $this> */
     public function deviceAccessGrants(): HasMany
     {
         return $this->hasMany(DeviceAccessGrant::class);

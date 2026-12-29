@@ -173,6 +173,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                                 onDeleteTeen={app.deleteTeen}
                                 onSaveBan={app.saveBan}
                                 onCancelBan={app.cancelBan}
+                                onRetryBanWifi={app.retryBanWifi}
                                 error={app.panelError}
                             />
                             {app.isParent && (

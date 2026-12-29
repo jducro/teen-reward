@@ -15,6 +15,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+type AppState = ReturnType<typeof useSpaAppState>;
+
 async function renderAppState(role: 'teen' | 'parent') {
     vi.mocked(apiRequest).mockResolvedValue({ ...EMPTY_PAYLOAD, user: { id: 1, name: 'Sam', email: 'sam@example.com', role, pointsBalance: 0 } });
     const { result } = renderHook(() => useSpaAppState(), {
@@ -77,4 +79,27 @@ it('keeps the page mounted while data is refreshed after an action', async () =>
 
     expect(vi.mocked(apiRequest).mock.calls.filter(([url]) => url === '/api/bootstrap')).toHaveLength(2);
     expect(loadingStates).not.toContain(true);
+});
+
+it.each([
+    ['saving a ban', (app: AppState) => app.saveBan(2, '2026-12-29T10:00', '2026-12-29T12:00')],
+    ['cancelling a ban', (app: AppState) => app.cancelBan(2, 7)],
+    ['retrying', (app: AppState) => app.retryBanWifi(2, 7)],
+])('shows a Wi-Fi failure as an error after %s, even once the data is refreshed', async (_name, runAction) => {
+    const app = await renderAppState('parent');
+    const bootstrap = await vi.mocked(apiRequest).mock.results[0].value;
+    vi.mocked(apiRequest).mockImplementation(async (url) => (url === '/api/bootstrap' ? bootstrap : { message: 'Wi-Fi unchanged', wifiFailed: true }));
+
+    await act(async () => {
+        expect(await runAction(app.current)).toBe(true);
+    });
+    expect(app.current.panelError).toBe('Wi-Fi unchanged');
+    expect(app.current.notice).toBe('');
+
+    vi.mocked(apiRequest).mockImplementation(async (url) => (url === '/api/bootstrap' ? bootstrap : { message: 'Wi-Fi follows the ban', wifiFailed: false }));
+    await act(async () => {
+        await runAction(app.current);
+    });
+    expect(app.current.panelError).toBe('');
+    expect(app.current.notice).toBe('Wi-Fi follows the ban');
 });

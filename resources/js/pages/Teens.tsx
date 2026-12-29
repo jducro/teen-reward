@@ -17,6 +17,7 @@ type TeensProps = {
   onDeleteTeen?: (teenId: number) => Promise<void>;
   onSaveBan: (teenId: number, startsAt: string, endsAt: string) => Promise<boolean | null>;
   onCancelBan: (teenId: number, banId: number) => Promise<boolean | null>;
+  onRetryBanWifi: (teenId: number, banId: number) => Promise<boolean | null>;
   error?: string;
 };
 
@@ -29,6 +30,7 @@ export default function Teens({
   onDeleteTeen,
   onSaveBan,
   onCancelBan,
+  onRetryBanWifi,
   error,
 }: TeensProps) {
   /** `'new'` while creating a teen, their id while editing one. */
@@ -102,7 +104,24 @@ export default function Teens({
                           : intl.formatMessage({ id: 'teens.ban.from', defaultMessage: 'Ban from {date}' }, { date: formatBanDate(teen.ban.startsAtIso, teen.ban.timeZone) })}
                       </button>
                     ) : null}
-                    {teen.ban?.revokeStatus === 'failed' ? <p role="status" className="mt-1 text-xs font-bold text-danger">{intl.formatMessage({ id: 'teens.ban.wifiRevokeFailed', defaultMessage: 'Wi-Fi access could not be revoked.' })}</p> : null}
+                    {teen.ban?.revokeStatus === 'failed' ? (
+                      <div className="mt-1 text-xs font-bold text-danger">
+                        <p role="status">
+                          {teen.ban.active
+                            ? intl.formatMessage({ id: 'teens.ban.wifiRevokeFailed', defaultMessage: 'Wi-Fi access could not be revoked.' })
+                            : intl.formatMessage({ id: 'teens.ban.wifiShortenFailed', defaultMessage: 'Wi-Fi access could not be shortened.' })}
+                        </p>
+                        <button
+                          type="button"
+                          className="mt-1.5 min-h-11 cursor-pointer whitespace-nowrap rounded-full border-2 border-solid border-danger bg-white px-2 sm:px-4 font-sans text-sm font-bold text-danger disabled:cursor-not-allowed disabled:opacity-70"
+                          aria-label={intl.formatMessage({ id: 'teens.ban.retryWifiFor', defaultMessage: 'Retry the Wi-Fi change for {name}' }, { name: teen.name })}
+                          disabled={busyKey === `teen:ban:${teen.id}`}
+                          onClick={() => void onRetryBanWifi(teen.id, teen.ban!.id)}
+                        >
+                          {intl.formatMessage({ id: 'teens.ban.retryWifi', defaultMessage: 'Retry' })}
+                        </button>
+                      </div>
+                    ) : null}
                   </th>
                   <td className="px-2 py-2.5 text-right text-lg font-bold">{intl.formatNumber(teen.pointsBalance)}</td>
                   <td className="py-2.5 pl-2">
