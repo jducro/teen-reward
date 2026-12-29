@@ -1,0 +1,45 @@
+name: Publish the Home Assistant app
+
+# Started by hand: the image becomes public and Home Assistant offers it as an update.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build, test and publish
+    runs-on: ubuntu-24.04-arm
+    env:
+      IMAGE: ghcr.io/jducro/teen-reward-home-assistant
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read the version
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' home-assistant/teen-reward/config.yaml)
+          test -n "$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Sign in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Refuse to replace a published version
+        run: |
+          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "::error::Version $VERSION is already published. Raise it in config.yaml."
+            exit 1
+          fi
+
+      - name: Build
+        run: docker build --build-arg "BUILD_VERSION=$VERSION" -f home-assistant/teen-reward/Dockerfile -t "$IMAGE:$VERSION" .
+
+      - name: Test
+        run: home-assistant/test.sh "$IMAGE:$VERSION"
+
+      - name: Publish
+        run: docker push "$IMAGE:$VERSION"

@@ -1,0 +1,39 @@
+configuration:
+  public_url:
+    name: App address
+    description: Full HTTPS address, for example https://teen.example.com
+  certificate:
+    name: Certificate
+    description: '"internal" for a trial (the browser shows a warning), "ovh" for a real certificate obtained through OVH DNS'
+  scheduled_tasks:
+    name: Ban task
+    description: Ends the Wi-Fi access of banned teens every minute. Leave it off during a trial.
+  ovh_application_key:
+    name: OVH application key
+  ovh_application_secret:
+    name: OVH application secret
+  ovh_consumer_key:
+    name: OVH consumer key
+  unifi_host:
+    name: UniFi controller address
+    description: Leave empty so that no Wi-Fi access is changed.
+  unifi_username:
+    name: UniFi local account
+  unifi_password:
+    name: UniFi password
+  unifi_site:
+    name: UniFi site
+    description: '"default" when empty'
+  unifi_allow_self_signed:
+    name: Accept a self-signed UniFi certificate
+  unifi_portal_ssid:
+    name: UniFi portal Wi-Fi name
+  unifi_api_key:
+    name: UniFi API key
+  unifi_api_base_url:
+    name: UniFi API address
+  unifi_api_site_id:
+    name: UniFi API site identifier
+network:
+  80/tcp: UniFi portal (HTTP, redirects to HTTPS)
+  443/tcp: Teen Reward (HTTPS)

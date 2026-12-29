@@ -1,0 +1,242 @@
+#!/bin/bash
+#
+# Starts MariaDB, PHP, Caddy and the scheduler in one Home Assistant app.
+# If one of them stops, the container stops too, so that Home Assistant can report or restart it.
+
+set -Eeuo pipefail
+
+APP=/var/www/html
+CONF=/etc/teen-reward
+RUN=/run/teen-reward
+OPTIONS=/data/options.json
+IMPORT=/config/import.tar
+
+log() { printf '[teen-reward] %s\n' "$*"; }
+fail() { log "ERROR: $*"; exit 1; }
+option() { jq -r --arg key "$1" '.[$key] // empty' "$OPTIONS"; }
+as() { local user=$1; shift; setpriv --reuid="$user" --regid="$user" --init-groups "$@"; }
+sql() { mariadb --defaults-file="$CONF/mariadb.cnf" --batch --skip-column-names "$@"; }
+artisan() { (cd "$APP" && as www-data php artisan "$@"); }
+
+database_pid='' php_pid='' caddy_pid='' scheduler_pid=''
+
+shut_down() {
+    local code=$?
+    trap - EXIT TERM INT
+    set +e
+    [[ -z $scheduler_pid ]] || kill "$scheduler_pid" 2>/dev/null
+    [[ -z $caddy_pid ]] || kill "$caddy_pid" 2>/dev/null
+    [[ -z $php_pid ]] || kill -QUIT "$php_pid" 2>/dev/null
+    for pid in $scheduler_pid $caddy_pid $php_pid; do wait "$pid" 2>/dev/null; done
+    # The database goes last, once nothing can write to it any more.
+    if [[ -n $database_pid ]]; then
+        kill "$database_pid" 2>/dev/null
+        wait "$database_pid" 2>/dev/null
+    fi
+    rm -rf /data/import.work
+    log "Stopped."
+    exit "$code"
+}
+trap shut_down EXIT
+trap 'exit 0' TERM INT
+
+prepare_folders() {
+    install -d -m 0755 "$RUN"
+    chown mysql:root "$RUN"
+    install -d -m 0700 -o caddy -g caddy /data/caddy
+    local folder
+    for folder in app/public app/private framework/cache/data framework/sessions framework/views logs; do
+        install -d -o www-data -g www-data "/data/storage/$folder"
+    done
+    chown -R www-data:www-data /data/storage
+}
+
+start_database() {
+    if [[ ! -d /data/mariadb ]]; then
+        log "Creating the database..."
+        # Built aside: an interrupted first start must not leave a half-made database.
+        rm -rf /data/mariadb.new
+        install -d -m 0700 -o mysql -g mysql /data/mariadb.new
+        mariadb-install-db --no-defaults --user=mysql --datadir=/data/mariadb.new --skip-test-db \
+            --auth-root-authentication-method=socket >/dev/null
+        mv /data/mariadb.new /data/mariadb
+    fi
+
+    mariadbd --defaults-file="$CONF/mariadb.cnf" &
+    database_pid=$!
+
+    local attempt
+    for attempt in {1..120}; do
+        kill -0 "$database_pid" 2>/dev/null || fail "MariaDB did not start."
+        if mariadb-admin --defaults-file="$CONF/mariadb.cnf" ping >/dev/null 2>&1; then break; fi
+        [[ $attempt -lt 120 ]] || fail "MariaDB is not answering."
+        sleep 1
+    done
+
+    # Does nothing unless the image brought a newer MariaDB.
+    mariadb-upgrade --defaults-file="$CONF/mariadb.cnf" --silent
+
+    # www-data signs in through the socket with its system account, so there is no password to store.
+    sql <<'SQL'
+CREATE DATABASE IF NOT EXISTS teen_reward CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'www-data'@'localhost' IDENTIFIED VIA unix_socket;
+GRANT ALL PRIVILEGES ON teen_reward.* TO 'www-data'@'localhost';
+SQL
+}
+
+# Loads a dump as www-data, whose rights stop at the two databases of the app.
+load_dump() { # database
+    gzip -dc /data/import.work/database.sql.gz \
+        | as www-data mariadb --defaults-file="$CONF/mariadb.cnf" "$1"
+}
+
+refuse_import() { fail "Import refused, nothing was changed: $*. Replace or remove import.tar, then start again."; }
+
+# Replaces the data with a decrypted backup made by scripts/backup.sh.
+# The file is removed at the very end: after an interruption, the next start begins again.
+import_backup() {
+    [[ -f $IMPORT ]] || return 0
+    log "Checking import.tar..."
+    local work=/data/import.work key table rows found stamp
+    rm -rf /data/import.work
+    install -d -m 0700 "$work"
+    # Only these files are read. The rest of the backup configures the old server.
+    tar -C "$work" --no-same-owner -xf "$IMPORT" ./database.sql.gz ./app-storage.tar.gz ./production.env \
+        ./row-counts-before.tsv ./row-counts-after.tsv ./SHA256SUMS 2>/dev/null \
+        || refuse_import "it is not a complete decrypted backup"
+    (cd "$work" && sha256sum --check --strict --quiet --ignore-missing SHA256SUMS >/dev/null 2>&1) \
+        || refuse_import "a checksum does not match"
+    key=$(sed -n 's/^APP_KEY=//p' "$work/production.env" | tail -n 1 | tr -d "\"'\r")
+    [[ $key =~ ^base64:[A-Za-z0-9+/]{43}=$ ]] || refuse_import "production.env has no valid APP_KEY"
+
+    # Sessions, caches, compiled views and logs belong to the old server.
+    install -d -m 0700 "$work/storage"
+    tar -C "$work/storage" --no-same-owner --exclude=./framework --exclude=./logs -xzf "$work/app-storage.tar.gz" 2>/dev/null \
+        || refuse_import "the application files cannot be read"
+    [[ -z $(find "$work/storage" ! -type f ! -type d -print -quit) ]] \
+        || refuse_import "the application files contain a link or a special file"
+
+    # Tried in a separate database first, so that a bad dump leaves the current data alone.
+    sql <<'SQL'
+DROP DATABASE IF EXISTS teen_reward_import;
+CREATE DATABASE teen_reward_import CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON teen_reward_import.* TO 'www-data'@'localhost';
+SQL
+    load_dump teen_reward_import || refuse_import "the database export cannot be loaded"
+    [[ $(sql teen_reward_import -e 'SELECT COUNT(*) FROM users' 2>/dev/null) -gt 0 ]] \
+        || refuse_import "it has no account"
+    while IFS=$'\t' read -r table rows; do
+        # A table that was changing during the backup cannot be compared.
+        grep -qxF "$table"$'\t'"$rows" "$work/row-counts-after.tsv" || continue
+        found=$(sql teen_reward_import -e "SELECT COUNT(*) FROM \`$table\`" 2>/dev/null) || found=missing
+        [[ $found == "$rows" ]] || refuse_import "table $table has $found rows instead of $rows"
+    done < "$work/row-counts-before.tsv"
+
+    stamp=$(date +%Y%m%d-%H%M%S)
+    if [[ $(sql teen_reward -e "SHOW TABLES LIKE 'users'") == users ]]; then
+        (umask 077 && mariadb-dump --defaults-file="$CONF/mariadb.cnf" --single-transaction --routines \
+            --triggers --events --hex-blob teen_reward | gzip > "/config/before-import-$stamp.sql.gz")
+        log "The previous data was saved in before-import-$stamp.sql.gz."
+    fi
+    if [[ -n $(find /data/storage/app -type f ! -name .gitignore -print -quit) ]]; then
+        (umask 077 && tar -C /data/storage -czf "/config/before-import-$stamp-files.tar.gz" ./app)
+        log "The previous files were saved in before-import-$stamp-files.tar.gz."
+    fi
+    sql <<'SQL'
+DROP DATABASE teen_reward;
+CREATE DATABASE teen_reward CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+SQL
+    load_dump teen_reward
+    # Passkeys depend on this key.
+    (umask 077 && printf '%s' "$key" > /data/app_key)
+    sql <<'SQL'
+DROP DATABASE teen_reward_import;
+REVOKE ALL PRIVILEGES ON teen_reward_import.* FROM 'www-data'@'localhost';
+SQL
+    rm -rf /data/storage/app
+    cp -R "$work/storage/." /data/storage/
+    chmod -R u=rwX,go=rX /data/storage/app
+    # Creates the folders that the backup did not have, and gives everything to www-data.
+    prepare_folders
+    rm -f "$IMPORT"
+    rm -rf /data/import.work
+    log "Import done: $(sql teen_reward -e 'SELECT COUNT(*) FROM users') accounts, $(find /data/storage/app -type f ! -name .gitignore | wc -l) files. import.tar was removed, because it holds passwords."
+}
+
+application_key() {
+    if [[ ! -s /data/app_key ]]; then
+        (umask 077 && printf 'base64:%s' "$(head -c 32 /dev/urandom | base64)" > /data/app_key)
+    fi
+    cat /data/app_key
+}
+
+# The settings live in Laravel's cached configuration, readable by www-data only.
+configure_app() (
+    export APP_NAME='Teen Reward' APP_ENV=production APP_DEBUG=false APP_URL
+    export APP_LOCALE=fr APP_USER_TIMEZONE="${TZ:-Europe/Paris}"
+    APP_KEY=$(application_key)
+    export APP_KEY
+    export LOG_CHANNEL=stderr LOG_LEVEL=warning
+    export DB_CONNECTION=mariadb DB_SOCKET=$RUN/mariadb.sock DB_DATABASE=teen_reward DB_USERNAME=www-data DB_PASSWORD=
+    export CACHE_STORE=file SESSION_DRIVER=file SESSION_SECURE_COOKIE=true QUEUE_CONNECTION=sync MAIL_MAILER=log
+
+    local name value
+    for name in unifi_host unifi_username unifi_password unifi_site unifi_allow_self_signed \
+        unifi_portal_ssid unifi_api_key unifi_api_base_url unifi_api_site_id; do
+        value=$(option "$name")
+        # An absent value keeps the default of config/services.php.
+        [[ -z $value ]] || export "${name^^}=$value"
+    done
+
+    umask 077
+    artisan optimize --quiet
+)
+
+run_scheduler() {
+    while sleep $((60 - 10#$(date +%S))); do
+        artisan schedule:run --quiet || log "The scheduled task failed."
+    done
+}
+
+[[ -r $OPTIONS ]] || fail "$OPTIONS is missing."
+APP_URL=$(option public_url)
+APP_URL=${APP_URL%/}
+[[ $APP_URL == https://* ]] || fail "public_url must be an https:// address."
+SITE_HOST=${APP_URL#https://}
+SITE_HOST=${SITE_HOST%%:*}
+CERTIFICATE=$(option certificate)
+CERTIFICATE=${CERTIFICATE:-internal}
+if [[ $CERTIFICATE == ovh ]]; then
+    for name in ovh_application_key ovh_application_secret ovh_consumer_key; do
+        [[ -n $(option "$name") ]] || fail "$name is required for an OVH certificate."
+    done
+fi
+
+prepare_folders
+start_database
+import_backup
+configure_app
+log "Updating the database..."
+artisan migrate --force --no-interaction
+
+php-fpm --nodaemonize --fpm-config "$CONF/php-fpm.conf" &
+php_pid=$!
+
+OVH_APPLICATION_KEY=$(option ovh_application_key) OVH_APPLICATION_SECRET=$(option ovh_application_secret) \
+    OVH_CONSUMER_KEY=$(option ovh_consumer_key) APP_URL=$APP_URL SITE_HOST=$SITE_HOST CERTIFICATE=$CERTIFICATE \
+    HOME=/data/caddy GOMEMLIMIT=64MiB \
+    setpriv --reuid=caddy --regid=caddy --init-groups caddy run --config "$CONF/Caddyfile" --adapter caddyfile &
+caddy_pid=$!
+
+if [[ $(option scheduled_tasks) == true ]]; then
+    run_scheduler &
+    scheduler_pid=$!
+    log "The ban task runs every minute."
+else
+    log "The ban task is off."
+fi
+[[ -n $(option unifi_host) ]] || log "UniFi is not configured: no Wi-Fi access can change."
+log "Ready at $APP_URL"
+
+wait -n || true
+fail "A service stopped unexpectedly."

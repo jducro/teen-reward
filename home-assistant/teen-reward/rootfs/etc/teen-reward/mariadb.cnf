@@ -1,0 +1,23 @@
+[mariadbd]
+user = mysql
+datadir = /data/mariadb
+socket = /run/teen-reward/mariadb.sock
+pid-file = /run/teen-reward/mariadb.pid
+# Only the app uses this database, through the socket.
+skip-networking
+# Laravel writes UTC times. A local time zone would reject the hour skipped in spring.
+default-time-zone = +00:00
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+# Small household database on a small machine.
+innodb-buffer-pool-size = 64M
+innodb-log-file-size = 32M
+innodb-log-buffer-size = 4M
+key-buffer-size = 1M
+aria-pagecache-buffer-size = 8M
+performance-schema = OFF
+max-connections = 15
+
+[client]
+socket = /run/teen-reward/mariadb.sock
+default-character-set = utf8mb4

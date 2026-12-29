@@ -1,0 +1,43 @@
+name: Teen Reward
+version: "0.1.0"
+slug: teen_reward
+description: Missions, récompenses et accès Wi-Fi des ados, avec le portail UniFi
+url: https://github.com/jducro/teen-reward
+image: ghcr.io/jducro/teen-reward-home-assistant
+arch:
+  - aarch64
+stage: experimental
+startup: application
+boot: auto
+# MariaDB needs time to close its files.
+timeout: 60
+# The app is stopped for a few seconds during a backup, so that the database files are consistent.
+backup: cold
+# Holds import.tar, a decrypted backup of a previous installation, until the next start.
+map:
+  - type: app_config
+    read_only: false
+    path: /config
+ports:
+  80/tcp: 80
+  443/tcp: 443
+options:
+  public_url: null
+  certificate: internal
+  scheduled_tasks: false
+schema:
+  public_url: match(^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$)
+  certificate: list(internal|ovh)
+  scheduled_tasks: bool
+  ovh_application_key: password?
+  ovh_application_secret: password?
+  ovh_consumer_key: password?
+  unifi_host: url?
+  unifi_username: str?
+  unifi_password: password?
+  unifi_site: str?
+  unifi_allow_self_signed: bool?
+  unifi_portal_ssid: str?
+  unifi_api_key: password?
+  unifi_api_base_url: url?
+  unifi_api_site_id: str?
