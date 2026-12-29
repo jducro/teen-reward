@@ -104,7 +104,7 @@ same "account restored" parent@example.com "$(query 'SELECT email FROM users')"
 same "password still works" 200 "$(post /api/login "$LOGIN")"
 
 echo "# A service dies"
-inside pkill -9 mariadbd
+inside sh -c 'kill -9 "$(cat /run/teen-reward/mariadb.pid)"'
 for _ in {1..20}; do [[ $(docker inspect -f '{{.State.Running}}' "$NAME") == false ]] && break; sleep 1; done
 same "the container stops with an error" "false 1" "$(docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "$NAME")"
 start "$NAME-b"

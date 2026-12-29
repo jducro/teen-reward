@@ -32,7 +32,7 @@ FROM php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126
 COPY --from=mlocati/php-extension-installer:2@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions intl pdo_mysql \
     && apt-get update \
-    && apt-get install -y --no-install-recommends jq mariadb-server \
+    && apt-get install -y --no-install-recommends ca-certificates curl jq mariadb-server \
     && rm -rf /var/lib/apt/lists/* /var/lib/mysql \
     && useradd --system --user-group --home-dir /data/caddy --shell /usr/sbin/nologin caddy
 
