@@ -83,6 +83,7 @@ it('keeps the page mounted while data is refreshed after an action', async () =>
 
 it.each([
     ['saving a ban', (app: AppState) => app.saveBan(2, '2026-12-29T10:00', '2026-12-29T12:00')],
+    ['cancelling a ban', (app: AppState) => app.cancelBan(2, 7)],
     ['retrying', (app: AppState) => app.retryBanWifi(2, 7)],
 ])('shows a Wi-Fi failure as an error after %s, even once the data is refreshed', async (_name, runAction) => {
     const app = await renderAppState('parent');

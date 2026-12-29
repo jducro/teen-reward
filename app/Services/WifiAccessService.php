@@ -77,7 +77,8 @@ class WifiAccessService
                 return true;
             }
 
-            $previousExpiresAt = $grant?->access_expires_at;
+            $previousExpiresAt = $grant?->authorized_at === null ? null : $grant->access_expires_at;
+            $previousRevokedAt = $grant?->status === 'revoked' ? $grant->revoked_at : null;
             $grant ??= new DeviceAccessGrant;
             $grant->fill([
                 'user_id' => $user->id,
@@ -123,9 +124,11 @@ class WifiAccessService
                 return true;
             } catch (\Throwable $exception) {
                 $errorMessage = Str::limit($exception->getMessage(), 2000);
+                // UniFi leaves the device as it was: recording the new end would hide the failure from the next attempt.
                 $grant->update([
-                    'status' => 'failed',
-                    'access_expires_at' => $previousExpiresAt?->gt($expiresAt) ? $previousExpiresAt : $expiresAt,
+                    'status' => $previousRevokedAt === null ? 'failed' : 'revoked',
+                    'revoked_at' => $previousRevokedAt,
+                    'access_expires_at' => $previousExpiresAt ?? $expiresAt,
                     'error_message' => $errorMessage,
                 ]);
 

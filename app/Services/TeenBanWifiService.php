@@ -28,14 +28,14 @@ class TeenBanWifiService
      * Access that would run into a ban is shortened, or revoked when the device cannot be reached: the
      * portal then grants the right duration. Access that a ban no longer cuts gets its time back.
      *
-     * @return bool False when a device may keep its access during a ban.
+     * Only a failure to shorten is recorded on the ban: a failed extension never leaves access during a ban.
      */
-    public function syncAccess(TeenBan $ban): bool
+    public function syncAccess(TeenBan $ban): TeenBanWifiOutcome
     {
         $teen = User::query()->findOrFail($ban->user_id);
         $redemption = $this->wifiAccessService->activeRedemptionFor($teen);
         if ($redemption === null) {
-            return true;
+            return TeenBanWifiOutcome::UpToDate;
         }
 
         $accessEndsAt = $this->wifiAccessService->accessEndFor($teen, $redemption);
@@ -53,18 +53,20 @@ class TeenBanWifiService
         }
 
         if ($devicesToShorten->isEmpty() && $devicesToExtend->isEmpty()) {
-            return true;
+            return TeenBanWifiOutcome::UpToDate;
         }
 
         $connectionError = $this->connectionError();
-        if ($connectionError === null) {
-            foreach ($devicesToExtend as $device) {
-                $this->wifiAccessService->authorizeDeviceForRedemption($device, $redemption, 'ban_change');
+        $isEveryDeviceExtended = true;
+        foreach ($devicesToExtend as $device) {
+            if ($connectionError !== null || ! $this->wifiAccessService->authorizeDeviceForRedemption($device, $redemption, 'ban_change')) {
+                $isEveryDeviceExtended = false;
             }
         }
+        $extensionOutcome = $isEveryDeviceExtended ? TeenBanWifiOutcome::UpToDate : TeenBanWifiOutcome::ExtensionFailed;
 
         if ($devicesToShorten->isEmpty()) {
-            return true;
+            return $extensionOutcome;
         }
 
         $failures = [];
@@ -76,33 +78,33 @@ class TeenBanWifiService
         }
         $this->recordOutcome($ban, $failures);
 
-        return $failures === [];
+        return $failures === [] ? $extensionOutcome : TeenBanWifiOutcome::ShorteningFailed;
     }
 
     /**
      * Try again after a failure, whether the ban is still ahead or already in effect.
      */
-    public function retry(TeenBan $ban): bool
+    public function retry(TeenBan $ban): TeenBanWifiOutcome
     {
         if ($ban->isActive()) {
             $connectionError = $this->connectionError();
             if ($connectionError !== null) {
                 $this->recordOutcome($ban, [$connectionError]);
 
-                return false;
+                return TeenBanWifiOutcome::ShorteningFailed;
             }
 
             $ban->wifiRevocations()->where('status', 'failed')->delete();
 
-            return $this->revokeAccess($ban);
+            return $this->revokeAccess($ban) ? TeenBanWifiOutcome::UpToDate : TeenBanWifiOutcome::ShorteningFailed;
         }
 
-        $isUpToDate = $this->syncAccess($ban);
-        if ($isUpToDate) {
+        $outcome = $this->syncAccess($ban);
+        if ($outcome !== TeenBanWifiOutcome::ShorteningFailed) {
             $this->recordOutcome($ban, []);
         }
 
-        return $isUpToDate;
+        return $outcome;
     }
 
     /**

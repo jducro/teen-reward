@@ -236,10 +236,74 @@ class TeenBanWifiTest extends TestCase
         $ban = $this->createBan(startsInMinutes: 60);
         $this->unifi->shouldReceive('isHealthy')->once()->andThrow(new \RuntimeException('Controller unavailable'));
 
-        $this->actingAs($this->parent)->deleteJson("/api/teens/{$this->teen->id}/ban/{$ban->id}")->assertOk();
+        $this->actingAs($this->parent)->deleteJson("/api/teens/{$this->teen->id}/ban/{$ban->id}")
+            ->assertOk()
+            ->assertJsonPath('message', __('messages.teen_ban.cancelled_wifi_not_extended'))
+            ->assertJsonPath('wifiFailed', true);
 
         $this->assertNotNull($ban->fresh()->cancelled_at);
         $this->assertEquals(now()->addHour(), DeviceAccessGrant::query()->sole()->access_expires_at);
+    }
+
+    public function test_the_parent_is_told_when_unifi_refuses_to_give_the_time_back_and_the_portal_gives_it(): void
+    {
+        config(['services.unifi.portal_ssid' => 'Family Guest']);
+        $this->createGrantedAccess(hours: 5, grantedMinutes: 60);
+        $ban = $this->createBan(startsInMinutes: 60);
+        $this->unifi->shouldReceive('isHealthy')->once()->andReturn(true);
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 300, null)->andThrow(new \RuntimeException('Not connected'));
+
+        $this->actingAs($this->parent)->deleteJson("/api/teens/{$this->teen->id}/ban/{$ban->id}")
+            ->assertOk()
+            ->assertJsonPath('message', __('messages.teen_ban.cancelled_wifi_not_extended'))
+            ->assertJsonPath('wifiFailed', true);
+
+        $grant = DeviceAccessGrant::query()->sole();
+        $this->assertSame('failed', $grant->status);
+        $this->assertSame('Not connected', $grant->error_message);
+        $this->assertEquals(now()->addHour(), $grant->access_expires_at);
+
+        $this->travel(60)->minutes();
+        $this->unifi->shouldReceive('getConnectedClient')->andReturn(['id' => 'client', 'mac' => self::MAC, 'ssid' => 'Family Guest', 'ap_mac' => null]);
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 240, null)->andReturn(true);
+        $this->get('/portal?id='.self::MAC.'&ssid=Family%20Guest');
+        $this->actingAs($this->teen)->get('/portal')->assertOk()->assertViewHas('state', 'ready');
+    }
+
+    public function test_a_refused_extension_is_tried_again_and_is_not_reported_as_access_during_the_ban(): void
+    {
+        $this->createGrantedAccess(hours: 5, grantedMinutes: 60);
+        $this->createBan(startsInMinutes: 60);
+        $this->unifi->shouldReceive('isHealthy')->twice()->andReturn(true);
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 120, null)->andThrow(new \RuntimeException('Not connected'));
+
+        $this->saveBan('2026-12-06T14:00', '2026-12-06T15:00')
+            ->assertOk()
+            ->assertJsonPath('message', __('messages.teen_ban.saved_wifi_not_extended'))
+            ->assertJsonPath('wifiFailed', true);
+        $this->assertNull(TeenBan::query()->sole()->wifi_revoke_status);
+
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 120, null)->andReturn(true);
+        $this->saveBan('2026-12-06T14:00', '2026-12-06T15:00')
+            ->assertJsonPath('message', __('messages.teen_ban.saved'))
+            ->assertJsonPath('wifiFailed', false);
+        $this->assertEquals(now()->addHours(2), DeviceAccessGrant::query()->sole()->access_expires_at);
+    }
+
+    public function test_a_revoked_device_stays_revoked_when_its_time_cannot_be_given_back(): void
+    {
+        $this->createGrantedAccess(hours: 5);
+        DeviceAccessGrant::query()->update(['status' => 'revoked', 'revoked_at' => now()]);
+        $ban = $this->createBan(startsInMinutes: 60);
+        $this->unifi->shouldReceive('isHealthy')->andReturn(true);
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->andThrow(new \RuntimeException('Not connected'));
+
+        $this->actingAs($this->parent)->deleteJson("/api/teens/{$this->teen->id}/ban/{$ban->id}")
+            ->assertJsonPath('wifiFailed', true);
+
+        $grant = DeviceAccessGrant::query()->sole();
+        $this->assertSame('revoked', $grant->status);
+        $this->assertNotNull($grant->revoked_at);
     }
 
     public function test_the_portal_gives_the_remaining_time_back_once_the_ban_is_over(): void
