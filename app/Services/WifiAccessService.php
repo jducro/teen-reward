@@ -7,6 +7,7 @@ use App\Models\RewardRedemption;
 use App\Models\UniFiSyncLog;
 use App\Models\User;
 use App\Models\UserDevice;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -141,5 +142,33 @@ class WifiAccessService
                 return false;
             }
         });
+    }
+
+    /**
+     * End the access of a device now, even if it is offline.
+     *
+     * @throws \Exception
+     */
+    public function revokeDevice(string $macAddress): void
+    {
+        if (! $this->unifiService->unauthorizeGuest($macAddress)) {
+            throw new \RuntimeException('UniFi did not confirm guest access revocation.');
+        }
+
+        $this->openGrantsFor($macAddress)->update(['status' => 'revoked', 'revoked_at' => now()]);
+    }
+
+    /**
+     * Grants that UniFi may still honor. A failed change leaves the previous authorization in place.
+     *
+     * @return Builder<DeviceAccessGrant>
+     */
+    public function openGrantsFor(string $macAddress): Builder
+    {
+        return DeviceAccessGrant::query()
+            ->where('mac_address', $macAddress)
+            ->whereNotNull('authorized_at')
+            ->where('status', '!=', 'revoked')
+            ->where('access_expires_at', '>', now());
     }
 }

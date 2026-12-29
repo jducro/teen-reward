@@ -56,6 +56,7 @@ return [
     ],
     'device' => [
         'approved' => 'Device approved.',
+        'unregister_wifi_failed' => 'UniFi could not end the Wi-Fi access of this device. It is still registered: please retry later.',
         'approved_wifi_access_failed' => 'Device approved, but UniFi could not restore its active Wi-Fi access.',
     ],
     'teen_ban' => [
