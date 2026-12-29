@@ -132,18 +132,18 @@ class UniFiExternalHotspotApiTest extends TestCase
                     'data' => [[
                         'id' => 'client-456',
                         'type' => 'WIRELESS',
-                        'macAddress' => '78:3f:4d:6a:46:f1',
+                        'macAddress' => 'aa:bb:cc:dd:ee:ff',
                         'ssid' => 'Family Guest',
                         'accessPointMac' => '11:22:33:44:55:66',
                     ]],
                 ]),
         ]);
 
-        $client = app(UniFiService::class)->getConnectedClient('78:3f:4d:6a:46:f1');
+        $client = app(UniFiService::class)->getConnectedClient('aa:bb:cc:dd:ee:ff');
 
         $this->assertSame([
             'id' => 'client-456',
-            'mac' => '78:3f:4d:6a:46:f1',
+            'mac' => 'aa:bb:cc:dd:ee:ff',
             'ssid' => 'Family Guest',
             'ap_mac' => '11:22:33:44:55:66',
         ], $client);

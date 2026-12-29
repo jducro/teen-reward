@@ -175,6 +175,18 @@ This file should be updated as the MVP evolves, especially if the UniFi integrat
 ## Engineering Guardrail
 - Every new feature should include unit tests as part of the same change set (React behavior with frontend unit tests, backend behavior with PHPUnit tests).
 
+## Public Project: No Private Data
+
+This project is meant for the public: the repository is public, and other households may install the app. Anything pushed stays readable in the Git history, even after it is removed. Never commit private data.
+
+- **What counts as private:** passwords, API keys, tokens, private keys, `.env` files, database exports, backups, logs, real names, email addresses, domain names, IP addresses, MAC addresses, Wi-Fi names, and screenshots that show any of them.
+- **Where the rule applies:** code, comments, tests, seeders, documentation and examples, and also branch names, commit messages, pull requests, issues, CI logs and published images.
+- **Use fictitious values instead:** `example.com`, `parent@example.com`, `aa:bb:cc:dd:ee:ff`, and the documentation addresses `192.0.2.0/24`.
+- **Keep real settings out of Git:** use environment variables, the options of the Home Assistant app, or an ignored file. Add a safe example value to `.env.example` when a new variable is needed.
+- **Stay generic:** do not hard-code one household's setup. Make it a setting with a safe default.
+- **Check before every commit:** read `git diff --cached`. If you are unsure about a value, leave it out and ask.
+- **If private data was committed:** stop and tell the user. If it was not pushed, remove it from the commit. If it was pushed, it must be considered disclosed: secrets must be revoked or changed, and rewriting the history needs the user's approval.
+
 ## Session Cleanup
 
 Before a session is archived (pull request merged, or the user signs off), clean up what that session created, then offer to archive.
