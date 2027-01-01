@@ -37,7 +37,8 @@ class ExternalPortalController extends Controller
                 return view('portal.index', ['state' => 'invalid_context']);
             }
 
-            $request->session()->put('external_portal', $context);
+            // UniFi only sends devices without access here, whatever our records say.
+            $request->session()->put('external_portal', [...$context, 'needs_authorization' => true]);
 
             return $this->portalRedirect($request, $site);
         }
@@ -89,10 +90,12 @@ class ExternalPortalController extends Controller
                 return view('portal.index', ['state' => 'confirm_device', 'context' => $context, 'device' => $device]);
             }
         }
+        $needsAuthorization = ($context['needs_authorization'] ?? false) === true;
+        $request->session()->put('external_portal', [...$context, 'needs_authorization' => false]);
         $activeRedemption = $this->wifiAccessService->activeRedemptionFor($user);
         $activeDeviceGrant = null;
         if ($activeRedemption !== null) {
-            $isAuthorized = $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse');
+            $isAuthorized = $this->wifiAccessService->authorizeDeviceForRedemption($device, $activeRedemption, 'portal_session_reuse', $needsAuthorization);
             $activeDeviceGrant = $device->accessGrants()
                 ->where('reward_redemption_id', $activeRedemption->id)
                 ->first();

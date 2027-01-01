@@ -402,13 +402,40 @@ class ExternalPortalTest extends TestCase
         $this->get('/portal')->assertOk()->assertSee('L’accès Wi-Fi est actif');
 
         $this->assertSame($initialBalance, $teen->fresh()->points_balance);
-        $this->assertSame($countAfterPurchase, count($service->authorizations));
+        $this->assertCount($countAfterPurchase + 1, $service->authorizations);
+        $this->assertSame($secondDevice->mac_address, $service->authorizations[$countAfterPurchase][0]);
         $this->assertDatabaseHas('device_access_grants', [
             'user_id' => $teen->id,
             'mac_address' => $secondDevice->mac_address,
-            'source' => 'shared_reward',
+            'source' => 'portal_session_reuse',
             'status' => 'synced',
         ]);
+    }
+
+    public function test_device_sent_back_by_unifi_is_authorized_again_for_the_remaining_time_without_another_charge(): void
+    {
+        $this->freezeSecond();
+        $service = $this->fakeUniFiService();
+        $this->app->instance(UniFiService::class, $service);
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        UserDevice::create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25, 'duration_minutes' => 60]);
+        $this->actingAs($teen)->get('/portal');
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()]);
+        $this->get('/portal')->assertOk();
+        $this->assertSame([60], array_column($service->authorizations, 1));
+
+        // The access is removed in UniFi, which sends the device back to the portal.
+        $this->travel(20)->minutes();
+        $this->enterPortal();
+        $this->get('/portal')->assertOk()->assertSee('L’accès Wi-Fi est actif');
+        $this->get('/portal')->assertOk();
+
+        $this->assertSame([60, 40], array_column($service->authorizations, 1));
+        $this->assertSame(75, $teen->fresh()->points_balance);
+        $this->assertSame(1, RewardRedemption::query()->count());
+        $this->assertSame('synced', DeviceAccessGrant::query()->sole()->status);
     }
 
     public function test_newly_approved_device_receives_remaining_time_of_active_session(): void
