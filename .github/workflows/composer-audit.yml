@@ -1,0 +1,38 @@
+name: Audit the PHP packages
+
+# GitHub's own alerts miss some of the advisories that Composer knows.
+# Apart from the CI, so that a new advisory does not fail unrelated pull requests.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - .github/workflows/composer-audit.yml
+      - composer.json
+      - composer.lock
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Check for known vulnerabilities
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      - name: Audit composer.lock
+        run: composer audit --locked --abandoned=report
