@@ -326,7 +326,7 @@ class TeenBanWifiTest extends TestCase
         $this->createGrantedAccess(hours: 5, grantedMinutes: 60);
         $this->createBan(startsInMinutes: 60);
         $this->unifi->shouldReceive('getConnectedClient')->andReturn(['id' => 'client', 'mac' => self::MAC, 'ssid' => 'Family Guest', 'ap_mac' => null]);
-        $this->unifi->shouldNotReceive('authorizeDeviceForDuration');
+        $this->unifi->shouldReceive('authorizeDeviceForDuration')->once()->with(self::MAC, 60, null)->andReturn(true);
 
         $this->get('/portal?id='.self::MAC.'&ssid=Family%20Guest');
         $this->actingAs($this->teen)->get('/portal')->assertOk()->assertSee('12:00 UTC')->assertDontSee('16:00 UTC');

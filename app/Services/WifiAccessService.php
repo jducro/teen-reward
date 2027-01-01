@@ -57,10 +57,11 @@ class WifiAccessService
      *
      * UniFi ends the access by itself, so the duration stops at the start of the next ban.
      * The authorization row is a persistent snapshot so it remains auditable after a device is removed.
+     * Set $evenIfSynced when UniFi no longer honors an access that is recorded as synced.
      */
-    public function authorizeDeviceForRedemption(UserDevice $device, RewardRedemption $redemption, string $source): bool
+    public function authorizeDeviceForRedemption(UserDevice $device, RewardRedemption $redemption, string $source, bool $evenIfSynced = false): bool
     {
-        return DB::transaction(function () use ($device, $redemption, $source): bool {
+        return DB::transaction(function () use ($device, $redemption, $source, $evenIfSynced): bool {
             $user = User::query()->lockForUpdate()->findOrFail($redemption->user_id);
             $lockedDevice = UserDevice::query()->lockForUpdate()->findOrFail($device->id);
             $lockedRedemption = RewardRedemption::query()->lockForUpdate()->findOrFail($redemption->id);
@@ -80,7 +81,7 @@ class WifiAccessService
                 ->lockForUpdate()
                 ->first();
 
-            if ($grant?->status === 'synced' && $grant->access_expires_at->equalTo($expiresAt)) {
+            if (! $evenIfSynced && $grant?->status === 'synced' && $grant->access_expires_at->equalTo($expiresAt)) {
                 return true;
             }
 
