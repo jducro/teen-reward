@@ -3,6 +3,13 @@
 return [
     'title' => 'Teen Reward Wi-Fi',
     'invalid_context' => 'Open this page after joining the guest Wi-Fi network. We could not verify this connection with the network controller.',
+    'phone_handoff_intro' => 'You cannot sign in on this device. Continue on a phone.',
+    'phone_handoff_qr_label' => 'QR code to scan with a phone',
+    'phone_handoff_scan' => 'Keep this device on and scan the QR code with your phone.',
+    'phone_handoff_sign_in' => 'Sign in with your teen account and follow the steps.',
+    'phone_handoff_return' => 'Then come back here. If nothing happens, run the network connection test again.',
+    'phone_handoff_device' => 'Device to connect: :mac',
+    'phone_handoff_retry' => 'Try again on this device',
     'sign_in_intro' => 'Sign in with your teen account to continue on :ssid.',
     'email' => 'Email',
     'password' => 'Password',
