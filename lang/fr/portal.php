@@ -3,6 +3,13 @@
 return [
     'title' => 'Wi-Fi Teen Reward',
     'invalid_context' => 'Ouvrez cette page après avoir rejoint le réseau Wi-Fi invité. Nous n’avons pas pu vérifier cette connexion auprès du contrôleur réseau.',
+    'phone_handoff_intro' => 'Cet appareil ne permet pas de se connecter ici. Continuez sur un téléphone.',
+    'phone_handoff_qr_label' => 'QR code à scanner avec un téléphone',
+    'phone_handoff_scan' => 'Gardez cet appareil allumé et scannez le QR code avec votre téléphone.',
+    'phone_handoff_sign_in' => 'Connectez-vous avec votre compte ado et suivez les étapes.',
+    'phone_handoff_return' => 'Revenez ensuite ici. Si rien ne se passe, relancez le test de connexion au réseau.',
+    'phone_handoff_device' => 'Appareil à connecter : :mac',
+    'phone_handoff_retry' => 'Réessayer sur cet appareil',
     'sign_in_intro' => 'Connectez-vous avec votre compte ado pour continuer sur :ssid.',
     'email' => 'Adresse e-mail',
     'password' => 'Mot de passe',

@@ -7,6 +7,7 @@ use App\Models\DeviceEvent;
 use App\Models\Reward;
 use App\Models\RewardRedemption;
 use App\Models\UserDevice;
+use App\Services\QrCodeService;
 use App\Services\UniFiService;
 use App\Services\WifiAccessService;
 use Carbon\Carbon;
@@ -27,6 +28,7 @@ class ExternalPortalController extends Controller
     public function __construct(
         private readonly UniFiService $unifiService,
         private readonly WifiAccessService $wifiAccessService,
+        private readonly QrCodeService $qrCodeService,
     ) {}
 
     public function show(Request $request, ?string $site = null): View|RedirectResponse
@@ -40,12 +42,13 @@ class ExternalPortalController extends Controller
             // UniFi only sends devices without access here, whatever our records say.
             $request->session()->put('external_portal', [...$context, 'needs_authorization' => true]);
 
-            return $this->portalRedirect($request, $site);
+            // The address repeats the device, for browsers that lose the session (see phoneHandoff).
+            return $this->portalRedirect($request, $site, ['device' => $context['mac']]);
         }
 
         $context = $request->session()->get('external_portal');
         if (! is_array($context) || ! $this->contextMatchesConfiguration($context)) {
-            return view('portal.index', ['state' => 'invalid_context']);
+            return $this->phoneHandoff($request, $site) ?? view('portal.index', ['state' => 'invalid_context']);
         }
 
         $user = $request->user();
@@ -449,14 +452,41 @@ class ExternalPortalController extends Controller
         return true;
     }
 
-    private function portalRedirect(Request $request, ?string $site = null): RedirectResponse
+    /**
+     * Offer to continue on a phone when the browser did not keep the session, as on a game console.
+     *
+     * The link holds what UniFi sends to the portal, so it grants nothing by itself: the teen still signs in.
+     */
+    private function phoneHandoff(Request $request, ?string $site): ?View
+    {
+        $mac = $request->query('device');
+        $context = ['mac' => $mac, 'ssid' => config('services.unifi.portal_ssid'), 'site' => $site];
+        if ($context['ssid'] === '' || ! $this->contextMatchesConfiguration($context)) {
+            return null;
+        }
+
+        $parameters = ['ssid' => $context['ssid'], 'id' => $mac];
+        $phoneUrl = $site !== null
+            ? route('portal.external.show', ['site' => $site, ...$parameters])
+            : route('portal.show', $parameters);
+
+        return view('portal.index', [
+            'state' => 'phone_handoff',
+            'context' => $context,
+            'phoneUrl' => $phoneUrl,
+            'qrCode' => $this->qrCodeService->svg($phoneUrl),
+        ]);
+    }
+
+    /** @param array<string, string> $query */
+    private function portalRedirect(Request $request, ?string $site = null, array $query = []): RedirectResponse
     {
         $context = $request->session()->get('external_portal');
         $site ??= is_array($context) && is_string($context['site'] ?? null) ? $context['site'] : null;
 
         return $site !== null
-            ? redirect()->route('portal.external.show', ['site' => $site])
-            : redirect()->route('portal.show');
+            ? redirect()->route('portal.external.show', ['site' => $site, ...$query])
+            : redirect()->route('portal.show', $query);
     }
 
     private function resolvePortalDevice(int $userId, string $mac): ?UserDevice

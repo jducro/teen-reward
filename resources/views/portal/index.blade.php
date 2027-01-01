@@ -39,6 +39,9 @@
         .reward button { margin-top: 8px; }
         summary { margin-top: 8px; padding: 13px 16px; border: 2px solid #ffe8b3; border-radius: 14px; color: #555; font-weight: 900; text-align: center; list-style: none; cursor: pointer; }
         summary::-webkit-details-marker { display: none; }
+        .qr-code { width: 240px; max-width: 100%; margin: 0 auto; }
+        .qr-code svg { display: block; width: 100%; height: auto; }
+        ol { margin: 12px 0; padding-left: 22px; line-height: 1.55; }
         code { overflow-wrap: anywhere; }
         @media (max-width: 420px) { body { padding: 16px 12px; } main { padding: 20px; border-radius: 20px; } }
     </style>
@@ -61,6 +64,16 @@
 
     @if ($state === 'invalid_context')
         <p>{{ __('portal.invalid_context') }}</p>
+    @elseif ($state === 'phone_handoff')
+        <p class="notice">{{ __('portal.phone_handoff_intro') }}</p>
+        <div class="qr-code" role="img" aria-label="{{ __('portal.phone_handoff_qr_label') }}">{{ $qrCode }}</div>
+        <ol>
+            <li>{{ __('portal.phone_handoff_scan') }}</li>
+            <li>{{ __('portal.phone_handoff_sign_in') }}</li>
+            <li>{{ __('portal.phone_handoff_return') }}</li>
+        </ol>
+        <p class="muted">{{ __('portal.phone_handoff_device', ['mac' => $context['mac']]) }}</p>
+        <p><a href="{{ $phoneUrl }}">{{ __('portal.phone_handoff_retry') }}</a></p>
     @elseif ($state === 'login')
         <p>{{ __('portal.sign_in_intro', ['ssid' => $context['ssid']]) }}</p>
         <form method="POST" action="{{ isset($context['site']) && $context['site'] !== null ? route('portal.external.login', ['site' => $context['site']]) : route('portal.login') }}">

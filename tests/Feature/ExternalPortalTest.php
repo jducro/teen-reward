@@ -44,7 +44,7 @@ class ExternalPortalTest extends TestCase
             ->assertSee('n’avons pas pu vérifier cette connexion');
 
         $this->get('/portal?id='.self::MAC.'&ssid=Family%20Guest')
-            ->assertRedirect(route('portal.show'));
+            ->assertRedirect(route('portal.show', ['device' => self::MAC]));
 
         $this->get('/portal')
             ->assertOk()
@@ -56,7 +56,7 @@ class ExternalPortalTest extends TestCase
     {
         $externalPortalUrl = '/guest/s/default/?id='.self::MAC.'&ssid=Family%20Guest&ap=11:22:33:44:55:66&t=1742398732&url=http%3A%2F%2Fexample.com';
 
-        $this->get($externalPortalUrl)->assertRedirect(route('portal.external.show', ['site' => 'default']));
+        $this->get($externalPortalUrl)->assertRedirect(route('portal.external.show', ['site' => 'default', 'device' => self::MAC]));
         $this->get(route('portal.external.show', ['site' => 'default']))
             ->assertOk()
             ->assertSee(route('portal.external.login', ['site' => 'default']), false)
@@ -65,6 +65,53 @@ class ExternalPortalTest extends TestCase
         $this->get('/guest/s/other-site/?id='.self::MAC.'&ssid=Family%20Guest')
             ->assertOk()
             ->assertSee('n’avons pas pu vérifier cette connexion');
+    }
+
+    public function test_device_that_loses_the_session_is_connected_from_a_phone(): void
+    {
+        $landingUrl = (string) $this->get('/guest/s/default/?id=AA-BB-CC-DD-EE-FF&ssid=Family%20Guest&ap=11:22:33:44:55:66')
+            ->headers->get('Location');
+
+        // A game console comes back without the session cookie.
+        $this->flushSession();
+        $phoneUrl = route('portal.external.show', ['site' => 'default', 'ssid' => 'Family Guest', 'id' => self::MAC]);
+        $this->get($landingUrl)
+            ->assertOk()
+            ->assertSee(__('portal.phone_handoff_intro'))
+            ->assertSee(self::MAC)
+            ->assertSee($phoneUrl)
+            ->assertSee('<svg', false)
+            ->assertDontSee('<?xml', false)
+            ->assertDontSee(__('portal.invalid_context'));
+
+        // The phone opens the link of the QR code and keeps its session.
+        $teen = User::factory()->create(['role' => 'teen', 'password' => 'teen-password', 'points_balance' => 40]);
+        Reward::factory()->create(['type' => 'wifi', 'name' => 'One hour']);
+        $this->get((string) $this->get($phoneUrl)->headers->get('Location'))
+            ->assertOk()
+            ->assertSee(route('portal.external.login', ['site' => 'default']), false)
+            ->assertDontSee(__('portal.phone_handoff_intro'));
+        $this->post('/guest/s/default/login', ['email' => $teen->email, 'password' => 'teen-password']);
+        $this->get('/guest/s/default/')->assertOk()->assertSee('One hour')->assertSee(self::MAC);
+
+        $this->assertDatabaseHas('user_devices', ['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+    }
+
+    public function test_phone_link_is_only_offered_for_a_valid_device_on_the_configured_network(): void
+    {
+        foreach (['/portal', '/portal?device=not-a-mac', '/portal?device[]='.self::MAC, '/guest/s/other-site/?device='.self::MAC] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee(__('portal.invalid_context'))
+                ->assertDontSee(__('portal.phone_handoff_intro'));
+        }
+
+        foreach ([null, ''] as $ssid) {
+            config(['services.unifi.portal_ssid' => $ssid]);
+            $this->get('/portal?device='.self::MAC)
+                ->assertOk()
+                ->assertSee(__('portal.invalid_context'));
+        }
     }
 
     public function test_portal_does_not_claim_a_device_registered_to_another_teen(): void
@@ -398,7 +445,7 @@ class ExternalPortalTest extends TestCase
         $initialBalance = $teen->fresh()->points_balance;
         $countAfterPurchase = count($service->authorizations);
 
-        $this->get('/portal?id='.$secondDevice->mac_address.'&ssid=Family%20Guest')->assertRedirect(route('portal.show'));
+        $this->get('/portal?id='.$secondDevice->mac_address.'&ssid=Family%20Guest')->assertRedirect(route('portal.show', ['device' => $secondDevice->mac_address]));
         $this->get('/portal')->assertOk()->assertSee('L’accès Wi-Fi est actif');
 
         $this->assertSame($initialBalance, $teen->fresh()->points_balance);
@@ -607,7 +654,7 @@ class ExternalPortalTest extends TestCase
     private function enterPortal(?string $returnUrl = null): void
     {
         $urlParameter = $returnUrl === null ? '' : '&url='.urlencode($returnUrl);
-        $this->get('/portal?id='.self::MAC.'&ssid=Family%20Guest'.$urlParameter)->assertRedirect(route('portal.show'));
+        $this->get('/portal?id='.self::MAC.'&ssid=Family%20Guest'.$urlParameter)->assertRedirect(route('portal.show', ['device' => self::MAC]));
     }
 
     private function fakeUniFiService(): FakePortalUniFiService

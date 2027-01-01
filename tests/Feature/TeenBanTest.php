@@ -111,7 +111,7 @@ class TeenBanTest extends TestCase
         $ban = $this->createActiveBan($teen);
 
         $this->get('/portal?id=aa:bb:cc:dd:ee:ff&ssid=Family%20Guest')
-            ->assertRedirect(route('portal.show'));
+            ->assertRedirect(route('portal.show', ['device' => 'aa:bb:cc:dd:ee:ff']));
 
         $this->actingAs($teen)
             ->get('/portal')
