@@ -587,4 +587,75 @@ class ExternalPortalTest extends TestCase
     {
         return new FakePortalUniFiService;
     }
+
+    public function test_redeeming_during_an_active_access_extends_it(): void
+    {
+        $service = $this->fakeUniFiService();
+        $this->app->instance(UniFiService::class, $service);
+        $this->enterPortal('https://example.com/');
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25, 'duration_minutes' => 60]);
+        $this->actingAs($teen)->get('/portal');
+        $this->post('/portal/device/confirm');
+
+        $this->get('/portal')
+            ->assertSee(__('portal.redeem_action'))
+            ->assertDontSee(__('portal.extend_title'));
+
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()]);
+
+        $this->get('/portal')
+            ->assertSee(__('portal.extend_title'))
+            ->assertSee(__('portal.extend_action', ['duration' => 60]))
+            ->assertDontSee(__('portal.redeem_action'))
+            ->assertSee('<details>', false)
+            ->assertSee(__('portal.extend_confirm_prompt', ['points' => 25, 'duration' => 60]));
+
+        $this->get('/portal')
+            ->assertSee('href="https://example.com/"', false)
+            ->assertSee(__('portal.continue_to_internet'));
+
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()]);
+
+        $this->assertSame([60, 120], array_column($service->authorizations, 1));
+        $this->assertSame(50, $teen->fresh()->points_balance);
+    }
+
+    public function test_active_access_without_a_return_page_still_offers_to_continue(): void
+    {
+        $this->app->instance(UniFiService::class, $this->fakeUniFiService());
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 25, 'duration_minutes' => 60]);
+        $this->actingAs($teen)->get('/portal');
+        $this->post('/portal/device/confirm');
+
+        $this->get('/portal')->assertDontSee(__('portal.continue_to_internet'));
+        $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()]);
+
+        $this->get('/portal')
+            ->assertSee('href="http://captive.apple.com/hotspot-detect.html"', false)
+            ->assertSee(__('portal.continue_to_internet'));
+    }
+
+    public function test_page_views_do_not_count_towards_the_redemption_limit(): void
+    {
+        $this->app->instance(UniFiService::class, $this->fakeUniFiService());
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'points_balance' => 100]);
+        $reward = Reward::factory()->create(['type' => 'wifi', 'points_cost' => 1, 'duration_minutes' => 10]);
+        $this->actingAs($teen)->get('/portal');
+        $this->post('/portal/device/confirm');
+        for ($view = 1; $view <= 6; $view++) {
+            $this->get('/portal')->assertOk();
+        }
+        $redeem = fn () => $this->post('/portal/redeem', ['reward_id' => $reward->id, 'request_key' => (string) Str::uuid()]);
+
+        for ($redemption = 1; $redemption <= 5; $redemption++) {
+            $redeem()->assertRedirect(route('portal.show'));
+        }
+
+        $redeem()->assertTooManyRequests();
+        $this->assertSame(95, $teen->fresh()->points_balance);
+    }
 }

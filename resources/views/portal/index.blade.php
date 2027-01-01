@@ -31,12 +31,14 @@
         button { width: 100%; margin-top: 14px; padding: 13px 16px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #ff6b6b, #ff9f43); color: white; font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(255,107,107,.2); }
         button:hover { filter: brightness(1.04); }
         .secondary-button { border: 2px solid #ffe8b3; background: white; color: #555; box-shadow: none; }
-        .continue-link { display: block; margin-top: 10px; padding: 13px 16px; border-radius: 14px; background: #ffd93d; color: #333; font-weight: 900; text-align: center; text-decoration: none; }
+        .continue-link { display: block; margin-top: 10px; padding: 13px 16px; border-radius: 14px; background: linear-gradient(135deg, #ff6b6b, #ff9f43); color: white; font-weight: 900; text-align: center; text-decoration: none; box-shadow: 0 4px 12px rgba(255,107,107,.2); }
         .reward { padding: 16px 0; border-top: 2px solid #fff1d3; }
         .reward h2 { margin: 0 0 4px; font-size: 1.05rem; }
         .material-symbols-rounded { display: inline-block; font-family: 'Material Symbols Rounded'; font-size: 1.2em; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; vertical-align: middle; }
         .reward p { margin: 4px 0; }
         .reward button { margin-top: 8px; }
+        summary { margin-top: 8px; padding: 13px 16px; border: 2px solid #ffe8b3; border-radius: 14px; color: #555; font-weight: 900; text-align: center; list-style: none; cursor: pointer; }
+        summary::-webkit-details-marker { display: none; }
         code { overflow-wrap: anywhere; }
         @media (max-width: 420px) { body { padding: 16px 12px; } main { padding: 20px; border-radius: 20px; } }
     </style>
@@ -111,7 +113,10 @@
                 {{ __('portal.access_active_until') }}
                 <time class="local-time" data-local-time datetime="{{ $accessEndsAt->copy()->utc()->toIso8601String() }}">{{ $accessEndsAt->copy()->utc()->format('H:i') }} UTC</time>.
             </p>
-            <h2>{{ __('portal.redeem_title') }}</h2>
+            @unless (session('portal_return_url'))
+                <a class="continue-link" href="{{ $context['return_url'] ?? 'http://captive.apple.com/hotspot-detect.html' }}">{{ __('portal.continue_to_internet') }}</a>
+            @endunless
+            <h2>{{ __('portal.extend_title') }}</h2>
         @else
             <p class="notice">{{ __('portal.choose_reward_prompt') }}</p>
             <h2>{{ __('portal.choose_reward_title') }}</h2>
@@ -132,7 +137,16 @@
                     @csrf
                     <input type="hidden" name="reward_id" value="{{ $reward->id }}">
                     <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                    <button type="submit">{{ __('portal.redeem_action') }}</button>
+                    @if ($activeRedemption)
+                        {{-- Without a script: captive portal browsers may not show JavaScript dialogs. --}}
+                        <details>
+                            <summary>{{ __('portal.extend_action', ['duration' => $reward->duration_minutes]) }}</summary>
+                            <p class="notice">{{ __('portal.extend_confirm_prompt', ['points' => $reward->points_cost, 'duration' => $reward->duration_minutes]) }}</p>
+                            <button type="submit" class="secondary-button">{{ __('portal.extend_confirm_action') }}</button>
+                        </details>
+                    @else
+                        <button type="submit">{{ __('portal.redeem_action') }}</button>
+                    @endif
                 </form>
             </section>
         @empty
