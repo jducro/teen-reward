@@ -5,6 +5,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Also follow the packages that others bring in, such as Symfony and Guzzle.
+    allow:
+      - dependency-type: all
+    # One pull request a week; each major version still gets its own.
+    groups:
+      php-packages:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: npm
     directory: /
