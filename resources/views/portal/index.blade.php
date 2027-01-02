@@ -77,7 +77,7 @@
         <form method="POST" action="{{ isset($context['site']) && $context['site'] !== null ? route('portal.external.login', ['site' => $context['site']]) : route('portal.login') }}">
             @csrf
             <label for="email">{{ __('portal.email') }}</label>
-            <input id="email" name="email" type="email" autocomplete="username" required>
+            <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required>
             <label for="password">{{ __('portal.password') }}</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             <label class="remember"><input id="remember" name="remember" type="checkbox" value="1" checked> {{ __('portal.remember') }}</label>
