@@ -57,6 +57,25 @@ it('goes back to the previous screen, and starts each new one from its top', asy
     expect(window.location.pathname).toBe('/');
 });
 
+it('updates the data when a parent comes back to the home screen, and keeps it when offline', async () => {
+    const app = await renderAppState('parent');
+    const loads = () => vi.mocked(apiRequest).mock.calls.filter(([url]) => url === '/api/bootstrap').length;
+    const initialLoads = loads();
+
+    act(() => app.current.setPage('tasks'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(loads()).toBe(initialLoads);
+
+    await act(async () => app.current.setPage('home'));
+    expect(loads()).toBe(initialLoads + 1);
+
+    vi.mocked(apiRequest).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(loads()).toBe(initialLoads + 2);
+    expect(app.current.panelError).toBe('');
+    expect(app.current.user?.name).toBe('Sam');
+});
+
 it('keeps the page mounted while data is refreshed after an action', async () => {
     const payload = { ...EMPTY_PAYLOAD, user: { id: 1, name: 'Teen', email: 'teen@example.com', role: 'teen', pointsBalance: 0 } };
     vi.mocked(apiRequest).mockResolvedValue(payload);

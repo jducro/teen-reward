@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../spa/api';
 import type { BootstrapPayload } from '../type';
 import { EMPTY_PAYLOAD, resolveErrorMessage } from '../spa/utils';
@@ -23,20 +23,23 @@ export function useSpaAppState() {
     const [payload, setPayload] = useState<BootstrapPayload>(EMPTY_PAYLOAD);
 
     // `loading` only covers the first load: later refreshes must not unmount the current page.
+    const loadPayload = useCallback(async () => {
+        const nextPayload = (await request('/api/bootstrap')) as BootstrapPayload;
+        setPayload({
+            ...EMPTY_PAYLOAD,
+            ...nextPayload,
+        });
+    }, []);
     const refresh = useCallback(async () => {
         try {
-            const nextPayload = (await request('/api/bootstrap')) as BootstrapPayload;
-            setPayload({
-                ...EMPTY_PAYLOAD,
-                ...nextPayload,
-            });
+            await loadPayload();
             setPanelError('');
         } catch (error) {
             setPanelError(resolveErrorMessage(error));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [loadPayload]);
 
     useEffect(() => {
         void refresh();
@@ -53,6 +56,31 @@ export function useSpaAppState() {
     // The address may name a screen of the other role.
     const page = isPageAvailable(requestedPage, isParent) ? requestedPage : 'home';
     const coins = user?.pointsBalance ?? 0;
+
+    // The home screen shows what is in progress: bring it up to date when a parent comes back to it. Offline, keep the last data.
+    const isParentHome = isParent && page === 'home';
+    const wasParentHome = useRef(true);
+    useEffect(() => {
+        const wasAlreadyThere = wasParentHome.current;
+        wasParentHome.current = isParentHome || !user;
+        if (!isParentHome) {
+            return;
+        }
+
+        const update = () => void loadPayload().catch(() => undefined);
+        const updateWhenVisible = () => {
+            if (document.visibilityState === 'visible') {
+                update();
+            }
+        };
+
+        if (!wasAlreadyThere) {
+            update();
+        }
+        document.addEventListener('visibilitychange', updateWhenVisible);
+
+        return () => document.removeEventListener('visibilitychange', updateWhenVisible);
+    }, [isParentHome, loadPayload, user === null]);
 
     const auth = useAuthState({
         refresh,

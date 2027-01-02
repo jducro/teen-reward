@@ -4,11 +4,13 @@ import HomeHeading from '../components/HomeHeading';
 import ItemCard from '../components/ItemCard';
 import Panel from '../components/Panel';
 import SummaryCard from '../components/SummaryCard';
+import WifiSessions from '../components/WifiSessions';
 import type { ParentDashboardProps } from '../type';
 
 export default function ParentDashboard({
   userName,
   teens,
+  wifiSessions,
   pendingActionCount,
   availableChores,
   rewardsRedeemed,
@@ -43,7 +45,7 @@ export default function ParentDashboard({
         <SummaryCard icon="🎁" label={intl.formatMessage({ id: 'summary.rewardsRedeemed', defaultMessage: 'Rewards redeemed' })} value={rewardsRedeemed} tone="amber" onClick={() => onNavigate('activity')} />
       </div>
 
-      <div className="mt-4.5 text-left">
+      <div className="mt-4.5 grid gap-4.5 text-left">
         <Panel title={intl.formatMessage({ id: 'dashboard.parent.teens', defaultMessage: 'Teen points' })}>
           {teens.length === 0 ? (
             <>
@@ -70,6 +72,8 @@ export default function ParentDashboard({
             ))
           )}
         </Panel>
+
+        <WifiSessions sessions={wifiSessions} />
       </div>
     </div>
   );

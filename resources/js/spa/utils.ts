@@ -8,6 +8,7 @@ export const EMPTY_PAYLOAD: BootstrapPayload = {
     chores: [],
     claims: [],
     redemptionsToDeliver: [],
+    wifiSessions: [],
     rewards: [],
     stats: {
         availableChores: 0,

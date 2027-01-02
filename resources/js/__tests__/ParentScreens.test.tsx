@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -20,7 +20,7 @@ function renderInEnglish(children: ReactNode) {
 function renderDashboard(props: Partial<Parameters<typeof ParentDashboard>[0]> = {}) {
     const onNavigate = vi.fn();
     renderInEnglish(
-        <ParentDashboard userName="Sam" teens={teens} pendingActionCount={0} availableChores={4} rewardsRedeemed={7} onNavigate={onNavigate} {...props} />,
+        <ParentDashboard userName="Sam" teens={teens} wifiSessions={[]} pendingActionCount={0} availableChores={4} rewardsRedeemed={7} onNavigate={onNavigate} {...props} />,
     );
 
     return onNavigate;
@@ -41,6 +41,38 @@ it('leads from the dashboard to the items waiting for a decision', () => {
     fireEvent.click(screen.getByRole('button', { name: /2 items to review/ }));
 
     expect(onNavigate).toHaveBeenCalledWith('approvals');
+});
+
+it('shows the Wi-Fi sessions in progress until they end', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-02T12:00:00Z') });
+    try {
+        renderDashboard({
+            wifiSessions: [
+                { teen: { id: 2, name: 'Bob' }, startedAt: '2027-01-02T11:00:00Z', endsAt: '2027-01-02T12:20:00Z' },
+                { teen: { id: 1, name: 'Alice' }, startedAt: '2027-01-02T10:00:00Z', endsAt: '2027-01-02T14:00:00Z' },
+                { teen: { id: 3, name: 'Zoe' }, startedAt: '2027-01-01T12:00:00Z', endsAt: '2027-01-04T15:00:00Z' },
+            ],
+        });
+
+        expect(screen.getByText('20 min left')).toBeTruthy();
+        expect(screen.getByText('2 h 0 min left')).toBeTruthy();
+        expect(screen.getByText('2 d 3 h left')).toBeTruthy();
+        expect(screen.getAllByText(/^Started: Jan 2/)).toHaveLength(2);
+        expect(screen.getByRole('progressbar', { name: 'Wi-Fi time used by Alice' }).getAttribute('aria-valuenow')).toBe('50');
+
+        act(() => vi.advanceTimersByTime(60 * 60_000));
+
+        expect(screen.queryByRole('progressbar', { name: 'Wi-Fi time used by Bob' })).toBeNull();
+        expect(screen.getByRole('progressbar', { name: 'Wi-Fi time used by Alice' }).getAttribute('aria-valuenow')).toBe('75');
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it('hides the Wi-Fi block when nobody has access', () => {
+    renderDashboard();
+
+    expect(screen.queryByRole('heading', { name: 'Wi-Fi in progress' })).toBeNull();
 });
 
 it('invites a parent without teens to add one', () => {
