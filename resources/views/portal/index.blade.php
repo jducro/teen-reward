@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     @if ($state === 'client_pending')
-        <meta http-equiv="refresh" content="10">
+        <meta http-equiv="refresh" content="3">
     @endif
     <title>{{ __('portal.title') }}</title>
     <style>
@@ -98,11 +98,7 @@
     @elseif ($state === 'device_unavailable')
         <p>{{ __('portal.device_unavailable', ['mac' => $context['mac']]) }}</p>
     @elseif ($state === 'client_pending')
-        <p>{{ __('portal.client_pending') }}</p>
-        <p class="notice" aria-live="off">
-            {{ __('portal.retry_in') }}
-            <strong><span id="portal-retry-countdown">10</span> {{ __('portal.seconds') }}</strong>
-        </p>
+        <p class="notice">{{ __('portal.client_pending') }}</p>
     @elseif ($state === 'confirm_device')
         <p class="notice">{{ __('portal.current_account', ['email' => auth()->user()->email]) }}</p>
         <p>{{ __('portal.confirm_device_intro', ['mac' => $context['mac']]) }}</p>
@@ -161,19 +157,6 @@
         @endforelse
     @endif
 </main>
-@if ($state === 'client_pending')
-    <script>
-        (() => {
-            const countdown = document.getElementById('portal-retry-countdown');
-            let secondsRemaining = 10;
-
-            window.setInterval(() => {
-                secondsRemaining = Math.max(0, secondsRemaining - 1);
-                countdown.textContent = String(secondsRemaining);
-            }, 1000);
-        })();
-    </script>
-@endif
 <script>
     document.querySelectorAll('[data-local-time]').forEach((timeElement) => {
         const expiry = new Date(timeElement.dateTime);
