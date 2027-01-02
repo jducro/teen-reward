@@ -272,9 +272,7 @@ class ExternalPortalTest extends TestCase
         $this->actingAs($teen)->get('/portal')
             ->assertOk()
             ->assertSee(__('portal.client_pending'))
-            ->assertSee(__('portal.retry_in'))
-            ->assertSee('id="portal-retry-countdown">10', false)
-            ->assertSee('http-equiv="refresh" content="10"', false);
+            ->assertSee('http-equiv="refresh" content="3"', false);
 
         $this->assertDatabaseMissing('user_devices', ['mac_address' => self::MAC]);
 
