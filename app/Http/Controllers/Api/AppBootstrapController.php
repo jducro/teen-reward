@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ClaimService;
 use App\Services\RewardLimitService;
+use App\Services\WifiAccessService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
 
 class AppBootstrapController extends Controller
 {
-    public function __invoke(Request $request, ClaimService $claimService, RewardLimitService $rewardLimitService): JsonResponse
+    public function __invoke(Request $request, ClaimService $claimService, RewardLimitService $rewardLimitService, WifiAccessService $wifiAccessService): JsonResponse
     {
         $user = $request->user();
 
@@ -161,6 +162,11 @@ class AppBootstrapController extends Controller
             ])->values(),
             'claims' => $pendingClaims->map(fn (ChoreClaim $claim): array => $claim->toApiArray())->values(),
             'redemptionsToDeliver' => $redemptionsToDeliver->map(fn (RewardRedemption $redemption): array => $redemption->toApiArray())->values(),
+            'wifiSessions' => array_map(fn (array $session): array => [
+                'teen' => ['id' => $session['teen']->id, 'name' => $session['teen']->name],
+                'startedAt' => $session['startedAt']->toIso8601String(),
+                'endsAt' => $session['endsAt']->toIso8601String(),
+            ], $wifiAccessService->sessionsInProgress($teens)),
             'rewards' => $rewards
                 ->map(fn (Reward $reward) => [
                     'id' => $reward->id,

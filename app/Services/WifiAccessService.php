@@ -8,6 +8,7 @@ use App\Models\UniFiSyncLog;
 use App\Models\User;
 use App\Models\UserDevice;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,14 +25,69 @@ class WifiAccessService
 
     public function activeRedemptionFor(User $user): ?RewardRedemption
     {
-        return RewardRedemption::query()
+        return $this->grantedRedemptions()
             ->where('user_id', $user->id)
-            ->where('status', 'fulfilled')
-            ->where('unifi_sync_status', 'synced')
             ->where('access_expires_at', '>', now())
-            ->whereHas('reward', fn ($query) => $query->where('type', 'wifi'))
             ->orderByDesc('access_expires_at')
             ->first();
+    }
+
+    /**
+     * The Wi-Fi access in progress of each teen, the next one to end first.
+     *
+     * @param  Collection<int, User>  $teens
+     * @return list<array{teen: User, startedAt: Carbon, endsAt: Carbon}>
+     */
+    public function sessionsInProgress(Collection $teens): array
+    {
+        $activeRedemptions = $this->grantedRedemptions()
+            ->whereIn('user_id', $teens->modelKeys())
+            ->where('access_expires_at', '>', now())
+            ->orderByDesc('access_expires_at')
+            ->get()
+            ->unique('user_id');
+
+        $sessions = [];
+        foreach ($activeRedemptions as $redemption) {
+            $teen = $teens->find($redemption->user_id);
+            $endsAt = $teen instanceof User ? $this->accessEndFor($teen, $redemption) : null;
+            if ($teen instanceof User && $endsAt !== null) {
+                $sessions[] = ['teen' => $teen, 'startedAt' => $this->sessionStart($redemption), 'endsAt' => $endsAt];
+            }
+        }
+
+        usort($sessions, fn (array $first, array $second): int => $first['endsAt'] <=> $second['endsAt']);
+
+        return $sessions;
+    }
+
+    /**
+     * When the access began: a reward redeemed before the end of the previous one extends the same session.
+     */
+    private function sessionStart(RewardRedemption $redemption): Carbon
+    {
+        $startedAt = $redemption->redeemed_at ?? Carbon::parse($redemption->created_at);
+
+        do {
+            $extended = $this->grantedRedemptions()
+                ->where('user_id', $redemption->user_id)
+                ->where('redeemed_at', '<', $startedAt)
+                ->where('access_expires_at', '>', $startedAt)
+                ->orderBy('redeemed_at')
+                ->first();
+            $startedAt = $extended->redeemed_at ?? $startedAt;
+        } while ($extended !== null);
+
+        return $startedAt;
+    }
+
+    /** @return Builder<RewardRedemption> */
+    private function grantedRedemptions(): Builder
+    {
+        return RewardRedemption::query()
+            ->where('status', 'fulfilled')
+            ->where('unifi_sync_status', 'synced')
+            ->whereHas('reward', fn ($query) => $query->where('type', 'wifi'));
     }
 
     /**

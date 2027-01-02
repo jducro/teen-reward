@@ -52,6 +52,7 @@ export default function AuthenticatedApp({ app }: AuthenticatedAppProps) {
                         <ParentDashboard
                             userName={app.user.name}
                             teens={app.payload.teens}
+                            wifiSessions={app.payload.wifiSessions}
                             pendingActionCount={pendingActionCount}
                             availableChores={app.payload.stats.availableChores}
                             rewardsRedeemed={app.payload.stats.rewardsRedeemed}

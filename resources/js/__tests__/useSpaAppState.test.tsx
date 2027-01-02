@@ -57,6 +57,71 @@ it('goes back to the previous screen, and starts each new one from its top', asy
     expect(window.location.pathname).toBe('/');
 });
 
+it('updates the data when a parent comes back to the home screen, and keeps it when offline', async () => {
+    const app = await renderAppState('parent');
+    const loads = () => vi.mocked(apiRequest).mock.calls.filter(([url]) => url === '/api/bootstrap').length;
+    const initialLoads = loads();
+
+    act(() => app.current.setPage('tasks'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(loads()).toBe(initialLoads);
+
+    await act(async () => app.current.setPage('home'));
+    expect(loads()).toBe(initialLoads + 1);
+
+    vi.mocked(apiRequest).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(loads()).toBe(initialLoads + 2);
+    expect(app.current.panelError).toBe('');
+    expect(app.current.user?.name).toBe('Sam');
+});
+
+/** Starts two loads at once, and lets the test answer them in any order. */
+async function renderWithTwoPendingLoads() {
+    const app = await renderAppState('parent');
+    const loads: Array<{ answer: (points: number) => void; fail: () => void }> = [];
+    vi.mocked(apiRequest).mockImplementation(() => new Promise((resolve, reject) => {
+        loads.push({
+            answer: (pointsBalance) => resolve({ ...EMPTY_PAYLOAD, user: { id: 1, name: 'Sam', email: 'sam@example.com', role: 'parent', pointsBalance } }),
+            fail: () => reject(new Error('offline')),
+        });
+    }));
+
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(loads).toHaveLength(2);
+
+    return { app, first: loads[0], second: loads[1] };
+}
+
+it('ignores a response that arrives after the one of a later load', async () => {
+    const { app, first, second } = await renderWithTwoPendingLoads();
+
+    await act(async () => second.answer(20));
+    await act(async () => first.answer(10));
+
+    expect(app.current.coins).toBe(20);
+});
+
+it('shows each response as it arrives when they come in order', async () => {
+    const { app, first, second } = await renderWithTwoPendingLoads();
+
+    await act(async () => first.answer(10));
+    expect(app.current.coins).toBe(10);
+    await act(async () => second.answer(20));
+
+    expect(app.current.coins).toBe(20);
+});
+
+it('keeps the response of an earlier load when the later one fails', async () => {
+    const { app, first, second } = await renderWithTwoPendingLoads();
+
+    await act(async () => second.fail());
+    await act(async () => first.answer(10));
+
+    expect(app.current.coins).toBe(10);
+});
+
 it('keeps the page mounted while data is refreshed after an action', async () => {
     const payload = { ...EMPTY_PAYLOAD, user: { id: 1, name: 'Teen', email: 'teen@example.com', role: 'teen', pointsBalance: 0 } };
     vi.mocked(apiRequest).mockResolvedValue(payload);

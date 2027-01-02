@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property Reward|null $reward
  * @property User|null $user
+ * @property Carbon|null $redeemed_at
  * @property Carbon $access_expires_at
  */
 class RewardRedemption extends Model

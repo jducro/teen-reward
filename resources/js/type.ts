@@ -113,6 +113,13 @@ export type Teen = {
     ban: TeenBanPeriod | null;
 };
 
+/** One per teen: rewards redeemed to extend the access belong to the same session. */
+export type WifiSession = {
+    teen: { id: number; name: string };
+    startedAt: string;
+    endsAt: string;
+};
+
 export type TeenDraft = {
     name: string;
     email: string;
@@ -131,6 +138,8 @@ export type BootstrapPayload = {
     claims: Claim[];
     /** Physical rewards teens paid for, oldest first. Empty for a teen. */
     redemptionsToDeliver: Redemption[];
+    /** Wi-Fi access in progress, the next one to end first. Empty for a teen. */
+    wifiSessions: WifiSession[];
     rewards: Reward[];
     stats: {
         availableChores: number;
@@ -206,6 +215,7 @@ export type DashboardProps = {
 export type ParentDashboardProps = {
     userName: string;
     teens: Teen[];
+    wifiSessions: WifiSession[];
     pendingActionCount: number;
     availableChores: number;
     rewardsRedeemed: number;
