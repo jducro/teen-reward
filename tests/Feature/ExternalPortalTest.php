@@ -352,6 +352,22 @@ class ExternalPortalTest extends TestCase
         $this->get('/portal')->assertOk()->assertSee('Wi-Fi reward')->assertSee('30 jetons');
     }
 
+    public function test_portal_keeps_the_email_but_not_the_password_after_a_failed_login(): void
+    {
+        $this->enterPortal();
+        $teen = User::factory()->create(['role' => 'teen', 'password' => 'teen-password']);
+
+        $this->from('/portal')
+            ->followingRedirects()
+            ->post('/portal/login', ['email' => $teen->email, 'password' => 'wrong-password'])
+            ->assertOk()
+            ->assertSee(__('auth.failed'))
+            ->assertSee('value="'.$teen->email.'"', false)
+            ->assertDontSee('wrong-password');
+
+        $this->assertGuest();
+    }
+
     public function test_portal_login_route_allows_more_than_six_attempts_per_minute_from_a_shared_ip(): void
     {
         for ($attempt = 1; $attempt <= 7; $attempt++) {
