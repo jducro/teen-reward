@@ -10,7 +10,6 @@
     @endif
     <title>{{ __('portal.title') }}</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0');
         :root { color-scheme: light; font-family: 'Nunito', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'; color: #333; background: #fff8f0; }
         * { box-sizing: border-box; }
         body { min-height: 100vh; margin: 0; padding: 28px 16px; background: #fff8f0; }
@@ -34,7 +33,6 @@
         .continue-link { display: block; margin-top: 10px; padding: 13px 16px; border-radius: 14px; background: linear-gradient(135deg, #ff6b6b, #ff9f43); color: white; font-weight: 900; text-align: center; text-decoration: none; box-shadow: 0 4px 12px rgba(255,107,107,.2); }
         .reward { padding: 16px 0; border-top: 2px solid #fff1d3; }
         .reward h2 { margin: 0 0 4px; font-size: 1.05rem; }
-        .material-symbols-rounded { display: inline-block; font-family: 'Material Symbols Rounded'; font-size: 1.2em; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; vertical-align: middle; }
         .reward p { margin: 4px 0; }
         .reward button { margin-top: 8px; }
         summary { margin-top: 8px; padding: 13px 16px; border: 2px solid #ffe8b3; border-radius: 14px; color: #555; font-weight: 900; text-align: center; list-style: none; cursor: pointer; }
@@ -138,11 +136,7 @@
         @forelse ($rewards as $reward)
             <section class="reward">
                 <h2>
-                    @if (is_string($reward->emoji) && str_starts_with($reward->emoji, 'mi:'))
-                        <span class="material-symbols-rounded" aria-hidden="true">{{ substr($reward->emoji, 3) }}</span>
-                    @else
-                        {{ $reward->emoji }}
-                    @endif
+                    <x-reward-icon :value="$reward->emoji" />
                     {{ $reward->name }}
                 </h2>
                 <p class="muted">{{ __('portal.reward_cost_duration', ['points' => $reward->points_cost, 'duration' => $reward->duration_minutes]) }}</p>
