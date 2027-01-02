@@ -23,8 +23,17 @@ export function useSpaAppState() {
     const [payload, setPayload] = useState<BootstrapPayload>(EMPTY_PAYLOAD);
 
     // `loading` only covers the first load: later refreshes must not unmount the current page.
+    // Loads can overlap: a response must not replace the data of a load that started after it.
+    const lastStartedLoad = useRef(0);
+    const lastAppliedLoad = useRef(0);
     const loadPayload = useCallback(async () => {
+        const load = ++lastStartedLoad.current;
         const nextPayload = (await request('/api/bootstrap')) as BootstrapPayload;
+        if (load < lastAppliedLoad.current) {
+            return;
+        }
+
+        lastAppliedLoad.current = load;
         setPayload({
             ...EMPTY_PAYLOAD,
             ...nextPayload,

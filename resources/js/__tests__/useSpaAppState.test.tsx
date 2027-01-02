@@ -76,6 +76,23 @@ it('updates the data when a parent comes back to the home screen, and keeps it w
     expect(app.current.user?.name).toBe('Sam');
 });
 
+it('ignores a response that arrives after the one of a later load', async () => {
+    const app = await renderAppState('parent');
+    const answers: Array<(points: number) => void> = [];
+    vi.mocked(apiRequest).mockImplementation(() => new Promise((resolve) => {
+        answers.push((pointsBalance) => resolve({ ...EMPTY_PAYLOAD, user: { id: 1, name: 'Sam', email: 'sam@example.com', role: 'parent', pointsBalance } }));
+    }));
+
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(answers).toHaveLength(2);
+
+    await act(async () => answers[1](20));
+    await act(async () => answers[0](10));
+
+    expect(app.current.coins).toBe(20);
+});
+
 it('keeps the page mounted while data is refreshed after an action', async () => {
     const payload = { ...EMPTY_PAYLOAD, user: { id: 1, name: 'Teen', email: 'teen@example.com', role: 'teen', pointsBalance: 0 } };
     vi.mocked(apiRequest).mockResolvedValue(payload);
