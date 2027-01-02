@@ -67,6 +67,42 @@ class ExternalPortalTest extends TestCase
             ->assertSee('n’avons pas pu vérifier cette connexion');
     }
 
+    public function test_portal_pages_load_nothing_from_the_internet(): void
+    {
+        // The device has no Internet access yet: an external style sheet that never answers leaves the page blank.
+        $assertSelfContained = function (string $url): void {
+            $html = (string) $this->get($url)->assertOk()->getContent();
+            preg_match_all('/(?:<link[^>]+href=|<(?:script|img|iframe)[^>]+src=|url\(|@import\s+)["\']?((?:https?:)?\/\/[^"\'\s)>]+)/i', $html, $matches);
+            $external = array_filter($matches[1], fn (string $resource): bool => ! str_starts_with($resource, url('/').'/'));
+
+            $this->assertNotEmpty($matches[1]);
+            $this->assertSame([], array_values($external));
+        };
+
+        $assertSelfContained('/portal');
+        $assertSelfContained('/portal?device='.self::MAC);
+
+        $this->enterPortal();
+        $assertSelfContained('/portal');
+
+        $teen = User::factory()->create(['role' => 'teen']);
+        UserDevice::query()->create(['user_id' => $teen->id, 'mac_address' => self::MAC, 'status' => 'active']);
+        Reward::factory()->create(['type' => 'wifi', 'name' => 'One hour', 'emoji' => 'mi:wifi']);
+        $this->actingAs($teen);
+        $assertSelfContained('/portal');
+    }
+
+    public function test_reward_icons_are_shown_without_an_icon_font(): void
+    {
+        foreach (['mi:sports_esports' => '🎮', 'mi:an_unknown_icon' => '📶', '🚀' => '🚀'] as $icon => $shown) {
+            $this->blade('<x-reward-icon :value="$value" />', ['value' => $icon])
+                ->assertSee($shown)
+                ->assertDontSee('mi:');
+        }
+
+        $this->blade('<x-reward-icon :value="$value" />', ['value' => null])->assertSee('<span aria-hidden="true"></span>', false);
+    }
+
     public function test_device_that_loses_the_session_is_connected_from_a_phone(): void
     {
         $landingUrl = (string) $this->get('/guest/s/default/?id=AA-BB-CC-DD-EE-FF&ssid=Family%20Guest&ap=11:22:33:44:55:66')
@@ -377,7 +413,7 @@ class ExternalPortalTest extends TestCase
         $this->get('/portal')
             ->assertOk()
             ->assertSee('data-local-time datetime="'.$redemption->access_expires_at->copy()->utc()->toIso8601String().'"', false)
-            ->assertSee('<span class="material-symbols-rounded" aria-hidden="true">wifi</span>', false)
+            ->assertSee('<span aria-hidden="true">📶</span>', false)
             ->assertDontSee('mi:wifi')
             ->assertSee(__('portal.redirecting_to_internet'))
             ->assertSee(__('portal.continue_to_internet'))
